@@ -1,0 +1,12 @@
+{
+  "admin": {
+    "password": "12345",
+    "expiry": "2030-12-31",
+    "active": true
+  },
+  "shop1": {
+    "password": "pro2026",
+    "expiry": "2027-06-30",
+    "active": true
+  }
+}
