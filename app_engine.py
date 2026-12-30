@@ -274,15 +274,15 @@ class ProUnlockTool(ctk.CTk):
         threading.Thread(target=self.device_scanner_loop, daemon=True).start()
 
     # ================= 3. ADMIN PANEL (ACCEPT / REJECT REQUESTS) =================
-    def open_admin_panel(self):
+       def open_admin_panel(self):
         admin_win = ctk.CTkToplevel(self)
         admin_win.title("Admin Approval Panel - User Requests")
-        admin_win.geometry("620x450")
+        admin_win.geometry("760x480")
         admin_win.attributes("-topmost", True)
 
         ctk.CTkLabel(admin_win, text="Pending Access Requests (Auto-Add Permanent)", font=ctk.CTkFont(size=16, weight="bold")).pack(pady=10)
         
-        scroll_frame = ctk.CTkScrollableFrame(admin_win, width=580, height=340)
+        scroll_frame = ctk.CTkScrollableFrame(admin_win, width=720, height=360)
         scroll_frame.pack(padx=15, pady=5, fill="both", expand=True)
 
         def load_requests():
@@ -295,13 +295,14 @@ class ProUnlockTool(ctk.CTk):
                     return
                 for uname, info in reqs.items():
                     card = ctk.CTkFrame(scroll_frame, fg_color="#1B2631")
-                    card.pack(fill="x", pady=5, padx=5)
+                    card.pack(fill="x", pady=6, padx=5)
                     
                     txt = f"User: {uname}  |  HWID: {info.get('hwid')}  |  Date: {info.get('date')}"
-                    ctk.CTkLabel(card, text=txt, font=ctk.CTkFont(size=12, weight="bold")).pack(side="left", padx=10, pady=10)
+                    ctk.CTkLabel(card, text=txt, font=ctk.CTkFont(size=12, weight="bold")).pack(side="left", padx=12, pady=12)
                     
-                    ctk.CTkButton(card, text="Reject", width=65, height=28, fg_color="#C0392B", command=lambda u=uname: reject_user(u)).pack(side="right", padx=5)
-                    ctk.CTkButton(card, text="Accept", width=75, height=28, fg_color="#27AE60", command=lambda u=uname, i=info: accept_user(u, i)).pack(side="right", padx=5)
+                    ctk.CTkButton(card, text="Reject", width=80, height=32, fg_color="#C0392B", hover_color="#922B21", command=lambda u=uname: reject_user(u)).pack(side="right", padx=(5, 10), pady=8)
+                    ctk.CTkButton(card, text="Accept", width=90, height=32, fg_color="#27AE60", hover_color="#1E8449", command=lambda u=uname, i=info: accept_user(u, i)).pack(side="right", padx=5, pady=8)
+
             except Exception as e:
                 ctk.CTkLabel(scroll_frame, text=f"Error loading requests: {e}", text_color="red").pack(pady=20)
 
