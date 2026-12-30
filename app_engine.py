@@ -174,7 +174,7 @@ class SUnlockerApp(ctk.CTk):
         self.is_admin = False
         self.pc_hwid = get_hwid()
         self.active_brand = "SAMSUNG"
-        self.selected_model = BRAND_MODELS["SAMSUNG"]
+        self.selected_model = BRAND_MODELS["SAMSUNG"][0]
 
         icon_path = os.path.join(BASE_DIR, "app.ico")
         if os.path.exists(icon_path):
@@ -392,7 +392,7 @@ class SUnlockerApp(ctk.CTk):
         self.geometry("1240x740")
         self.resizable(True, True)
 
-        # 1. TOP HEADER BAR (Brand Logo + Live USB Status + User Info)
+        # 1. TOP HEADER BAR
         self.top_header = ctk.CTkFrame(
             self, height=44, fg_color=HEADER_DARK, corner_radius=0, border_width=1, border_color="#1E293B"
         )
@@ -430,7 +430,7 @@ class SUnlockerApp(ctk.CTk):
             text_color="#2ECC71",
         ).pack(side="right", padx=15)
 
-        # 2. HORIZONTAL BRAND RIBBON TABS (UnlockTool Top Brand Bar)
+        # 2. HORIZONTAL BRAND RIBBON TABS
         self.brand_ribbon = ctk.CTkFrame(self, height=42, fg_color=PANEL_DARK, corner_radius=0)
         self.brand_ribbon.pack(side="top", fill="x", pady=(1, 2))
 
@@ -498,7 +498,7 @@ class SUnlockerApp(ctk.CTk):
             text_color=TEXT_MUTED,
         ).pack(side="left", padx=15, pady=2)
 
-        # 4. THREE-COLUMN WORKSPACE (Left Models | Center Operations | Right Console & Info)
+        # 4. THREE-COLUMN WORKSPACE
         self.workspace = ctk.CTkFrame(self, fg_color=BG_DARK)
         self.workspace.pack(fill="both", expand=True, padx=6, pady=4)
 
@@ -558,7 +558,6 @@ class SUnlockerApp(ctk.CTk):
         self.right_panel.pack(side="right", fill="y")
         self.right_panel.pack_propagate(False)
 
-        # Device Info Sub-Box
         self.info_box = ctk.CTkFrame(
             self.right_panel, fg_color=CARD_DARK, border_width=1, border_color=ACCENT_BLUE, corner_radius=6
         )
@@ -591,12 +590,10 @@ class SUnlockerApp(ctk.CTk):
             val_lbl.pack(side="left", fill="x", expand=True)
             self.info_labels[field] = val_lbl
 
-        # Progress Bar
         self.progress = ctk.CTkProgressBar(self.right_panel, mode="indeterminate", height=7, progress_color=ACCENT_CYAN)
         self.progress.pack(fill="x", padx=8, pady=4)
         self.progress.set(0)
 
-        # Console Toolbar
         log_bar = ctk.CTkFrame(self.right_panel, fg_color="transparent")
         log_bar.pack(fill="x", padx=8, pady=(2, 2))
         ctk.CTkLabel(
@@ -645,7 +642,7 @@ class SUnlockerApp(ctk.CTk):
         self.search_var.set("")
         self.populate_model_list()
         models = BRAND_MODELS.get(brand, [f"{brand} Default Mode"])
-        self.on_model_click(models)
+        self.on_model_click(models[0])
         self.build_center_functions(brand)
 
     def populate_model_list(self):
@@ -1054,7 +1051,12 @@ class SUnlockerApp(ctk.CTk):
                                 buffer = buffer[pdf_start + 5 :]
                             break
 
-                    if len(buffer) > 2 * 1024 * 1024 and b"\xff\xd8\xff" not in buffer and b"\x89PNG" not in buffer and b"%PDF-" not in buffer:
+                    if (
+                        len(buffer) > 2 * 1024 * 1024
+                        and b"\xff\xd8\xff" not in buffer
+                        and b"\x89PNG" not in buffer
+                        and b"%PDF-" not in buffer
+                    ):
                         buffer = buffer[-1024:]
 
                     if scanned_mb % 250 == 0:
@@ -1064,9 +1066,7 @@ class SUnlockerApp(ctk.CTk):
             os.startfile(out_dir)
 
         except PermissionError:
-            self.log(
-                "\n[!] ACCESS DENIED: Run SUnlocker.exe as Administrator for Raw Drive Access.\n"
-            )
+            self.log("\n[!] ACCESS DENIED: Run SUnlocker.exe as Administrator for Raw Drive Access.\n")
         except Exception as e:
             self.log(f"\n[!] Recovery Error: {e}\n")
         finally:
@@ -1143,7 +1143,7 @@ class SUnlockerApp(ctk.CTk):
                     bat_level = "N/A"
                     for line in bat_out.splitlines():
                         if "level:" in line:
-                            bat_level = line.split(":").strip() + "%"
+                            bat_level = line.split(":")[1].strip() + "%"
                             break
 
                     self.after(0, lambda: self.info_labels["Product"].configure(text=f"{brand} {model}"))
@@ -1163,7 +1163,7 @@ class SUnlockerApp(ctk.CTk):
                     [FASTBOOT_PATH, "devices"], creationflags=subprocess.CREATE_NO_WINDOW, text=True
                 ).strip()
                 if fb_check:
-                    fb_serial = fb_check.split()
+                    fb_serial = fb_check.split()[0]
                     self.after(0, lambda: self.info_labels["Mode"].configure(text="Fastboot Mode"))
                     self.after(0, lambda: self.info_labels["Serial"].configure(text=fb_serial))
 
@@ -1177,14 +1177,18 @@ class SUnlockerApp(ctk.CTk):
                         out = proc.stderr + proc.stdout
                         for line in out.splitlines():
                             if f"{var_name}:" in line:
-                                return line.split(":", 1).strip()
+                                return line.split(":", 1)[1].strip()
                         return "N/A"
 
                     prod = get_fb_var("product")
                     unlocked = get_fb_var("unlocked")
                     anti = get_fb_var("anti")
 
-                    bl_status = "UNLOCKED" if unlocked.lower() == "yes" else ("LOCKED" if unlocked.lower() == "no" else unlocked)
+                    bl_status = (
+                        "UNLOCKED"
+                        if unlocked.lower() == "yes"
+                        else ("LOCKED" if unlocked.lower() == "no" else unlocked)
+                    )
                     self.after(0, lambda: self.info_labels["Product"].configure(text=prod))
                     self.after(0, lambda: self.info_labels["Bootloader"].configure(text=bl_status))
                     self.after(0, lambda: self.info_labels["Android/Anti"].configure(text=f"Anti: {anti}"))
@@ -1253,9 +1257,8 @@ class SUnlockerApp(ctk.CTk):
         )
         if img_file:
             self.run_cmd([FASTBOOT_PATH, "flash", part_name.strip().lower(), img_file])
-
     def flash_edl_xml(self):
-              raw_xml = filedialog.askopenfilename(
+        raw_xml = filedialog.askopenfilename(
             title="Select rawprogram0.xml", filetypes=[("XML Files", "*.xml")]
         )
         if not raw_xml:
@@ -1603,7 +1606,7 @@ class SUnlockerApp(ctk.CTk):
                     )
                     lines = [line.strip() for line in res.splitlines() if "\tdevice" in line]
                     if lines:
-                        dev_id = lines.split("\t")
+                        dev_id = lines[0].split("\t")[0]
                         found_status = f"  ADB Connected: {dev_id}  "
                         status_color = "#2ECC71"
                 except Exception:
@@ -1615,7 +1618,7 @@ class SUnlockerApp(ctk.CTk):
                         [FASTBOOT_PATH, "devices"], creationflags=subprocess.CREATE_NO_WINDOW, text=True
                     )
                     if res.strip():
-                        fb_id = res.strip().split()
+                        fb_id = res.strip().split()[0]
                         found_status = f"  Fastboot Connected: {fb_id}  "
                         status_color = ACCENT_CYAN
                 except Exception:
