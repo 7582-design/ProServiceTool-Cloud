@@ -878,49 +878,54 @@ class SUnlockerApp(ctk.CTk):
         elif brand == "Flasher":
             ctk.CTkButton(self.action_frame, text="Flash Fastboot ROM (.bat)", fg_color="#27AE60", hover_color="#1E8449", command=self.flash_fastboot_bat).grid(row=1, column=0, padx=8, pady=7)
             ctk.CTkButton(self.action_frame, text="Flash Single Partition (.img)", fg_color="#0077B6", hover_color=CYAN_HOVER, command=self.flash_single_partition).grid(row=1, column=1, padx=8, pady=7)
-            ctk.CTkButton(self.action_frame, text="Flash Qualcomm EDL (.xml)", fg_color="#D35400", hover_color="#E67E22", command=self.
-flash_edl_xml).grid(row=1, column=2, padx=8, pady=7)
-ctk.CTkButton(self.action_frame, text="Erase Cache (Fastboot)", fg_color="#1E293B", command=lambda: self.run_cmd([FASTBOOT_PATH, "erase", "cache"])).grid(row=2, column=0, padx=8, pady=7)
-ctk.CTkButton(self.action_frame, text="Format Data (Fastboot)", fg_color="#D90429", command=lambda: self.run_cmd([FASTBOOT_PATH, "-w"])).grid(row=2, column=1, padx=8, pady=7)
-elif brand == "TestPoint":
-    model_list = list(TESTPOINT_DB.keys())
-    tp_menu = ctk.CTkOptionMenu(self.action_frame, values=model_list, width=360, height=32, fg_color=CYAN_PRIMARY)
-    tp_menu.grid(row=1, column=0, columnspan=2, padx=8, pady=7, sticky="w")
-    ctk.CTkButton(self.action_frame, text="Show Guide", width=120, fg_color="#27AE60", hover_color="#1E8449", command=lambda: self.show_testpoint_info(tp_menu.get())).grid(row=1, column=2, padx=8, pady=7)
-    ctk.CTkButton(self.action_frame, text="Open Pinouts Image Folder", fg_color="#0077B6", command=self.open_pinouts_folder).grid(row=2, column=0, padx=8, pady=7)
-    self.show_testpoint_info(model_list[0])
+            ctk.CTkButton(self.action_frame, text="Flash Qualcomm EDL (.xml)", fg_color="#D35400", hover_color="#E67E22", command=self.flash_edl_xml).grid(row=1, column=2, padx=8, pady=7)
+            ctk.CTkButton(self.action_frame, text="Erase Cache (Fastboot)", fg_color="#1E293B", command=lambda: self.run_cmd([FASTBOOT_PATH, "erase", "cache"])).grid(row=2, column=0, padx=8, pady=7)
+            ctk.CTkButton(self.action_frame, text="Format Data (Fastboot)", fg_color="#D90429", command=lambda: self.run_cmd([FASTBOOT_PATH, "-w"])).grid(row=2, column=1, padx=8, pady=7)
 
-elif brand == "Drivers":
-    ctk.CTkButton(self.action_frame, text="Check Engine Status", fg_color="#27AE60", hover_color="#1E8449", command=self.check_engine_status).grid(row=1, column=0, padx=8, pady=6)
-    ctk.CTkButton(self.action_frame, text="Open Drivers Folder", fg_color="#0077B6", command=self.open_drivers_folder).grid(row=1, column=1, padx=8, pady=6)
-    ctk.CTkButton(self.action_frame, text="List Active COM Ports", fg_color="#1E293B", command=self.list_com_ports).grid(row=1, column=2, padx=8, pady=6)
-    ctk.CTkButton(self.action_frame, text="Install Qualcomm 9008", fg_color="#D35400", hover_color="#E67E22", command=lambda: self.download_and_install_driver(QUALCOMM_URL, "qualcomm_9008_driver_x64.exe", "Qualcomm 9008 Driver")).grid(row=2, column=0, padx=8, pady=6)
-    ctk.CTkButton(self.action_frame, text="Install MTK VCOM", fg_color="#D35400", hover_color="#E67E22", command=self.install_mtk_cab_driver).grid(row=2, column=1, padx=8, pady=6)
-    ctk.CTkButton(self.action_frame, text="Install UsbDk (x64)", fg_color="#D35400", hover_color="#E67E22", command=lambda: self.download_and_install_driver(USBDK_URL, "UsbDk_1.0.22_x64.msi", "UsbDk x64 Driver")).grid(row=2, column=2, padx=8, pady=6)
-def list_com_ports(self):
-self.log("\n> Scanning All Connected COM Ports:\n")
-ports = serial.tools.list_ports.comports()
-if not ports:
-self.log("  No COM ports found.\n")
-for p in ports:
-self.log(f"  {p.device} - {p.description}\n")
-def run_cmd(self, cmd_list):
-threading.Thread(target=self._execute, args=(cmd_list,), daemon=True).start()
-def _execute(self, cmd_list):
-self.progress.start()
-self.log(f"\n> Running: {' '.join(cmd_list)}\n")
-try:
-self.current_process = subprocess.Popen(cmd_list, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, creationflags=subprocess.CREATE_NO_WINDOW)
-for line in self.current_process.stdout:
-self.log(line)
-self.current_process.wait()
-self.log("> Operation Finished.\n")
-except Exception as e:
-self.log(f"Error: {str(e)}\n")
-finally:
-self.progress.stop()
-self.progress.set(0)
-if name == "main":
-app = SUnlockerApp()
-app.mainloop()
+        elif brand == "TestPoint":
+            model_list = list(TESTPOINT_DB.keys())
+            tp_menu = ctk.CTkOptionMenu(self.action_frame, values=model_list, width=360, height=32, fg_color=CYAN_PRIMARY)
+            tp_menu.grid(row=1, column=0, columnspan=2, padx=8, pady=7, sticky="w")
+            ctk.CTkButton(self.action_frame, text="Show Guide", width=120, fg_color="#27AE60", hover_color="#1E8449", command=lambda: self.show_testpoint_info(tp_menu.get())).grid(row=1, column=2, padx=8, pady=7)
+            ctk.CTkButton(self.action_frame, text="Open Pinouts Image Folder", fg_color="#0077B6", command=self.open_pinouts_folder).grid(row=2, column=0, padx=8, pady=7)
+            self.show_testpoint_info(model_list[0])
+
+        elif brand == "Drivers":
+            ctk.CTkButton(self.action_frame, text="Check Engine Status", fg_color="#27AE60", hover_color="#1E8449", command=self.check_engine_status).grid(row=1, column=0, padx=8, pady=6)
+            ctk.CTkButton(self.action_frame, text="Open Drivers Folder", fg_color="#0077B6", command=self.open_drivers_folder).grid(row=1, column=1, padx=8, pady=6)
+            ctk.CTkButton(self.action_frame, text="List Active COM Ports", fg_color="#1E293B", command=self.list_com_ports).grid(row=1, column=2, padx=8, pady=6)
+            ctk.CTkButton(self.action_frame, text="Install Qualcomm 9008", fg_color="#D35400", hover_color="#E67E22", command=lambda: self.download_and_install_driver(QUALCOMM_URL, "qualcomm_9008_driver_x64.exe", "Qualcomm 9008 Driver")).grid(row=2, column=0, padx=8, pady=6)
+            ctk.CTkButton(self.action_frame, text="Install MTK VCOM", fg_color="#D35400", hover_color="#E67E22", command=self.install_mtk_cab_driver).grid(row=2, column=1, padx=8, pady=6)
+            ctk.CTkButton(self.action_frame, text="Install UsbDk (x64)", fg_color="#D35400", hover_color="#E67E22", command=lambda: self.download_and_install_driver(USBDK_URL, "UsbDk_1.0.22_x64.msi", "UsbDk x64 Driver")).grid(row=2, column=2, padx=8, pady=6)
+
+    def list_com_ports(self):
+        self.log("\n> Scanning All Connected COM Ports:\n")
+        ports = serial.tools.list_ports.comports()
+        if not ports:
+            self.log("  No COM ports found.\n")
+        for p in ports:
+            self.log(f"  {p.device} - {p.description}\n")
+
+    def run_cmd(self, cmd_list):
+        threading.Thread(target=self._execute, args=(cmd_list,), daemon=True).start()
+
+    def _execute(self, cmd_list):
+        self.progress.start()
+        self.log(f"\n> Running: {' '.join(cmd_list)}\n")
+        try:
+            self.current_process = subprocess.Popen(cmd_list, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, creationflags=subprocess.CREATE_NO_WINDOW)
+            for line in self.current_process.stdout:
+                self.log(line)
+            self.current_process.wait()
+            self.log("> Operation Finished.\n")
+        except Exception as e:
+            self.log(f"Error: {str(e)}\n")
+        finally:
+            self.progress.stop()
+            self.progress.set(0)
+
+if __name__ == "__main__":
+    app = SUnlockerApp()
+    app.mainloop()
+
 ProUnlockTool = SUnlockerApp
