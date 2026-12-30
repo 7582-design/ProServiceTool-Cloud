@@ -4,13 +4,13 @@ import threading
 import serial.tools.list_ports
 import requests
 import hashlib
-from datetime import datetime
+from datetime import datetime, timedelta
 from tkinter import messagebox, filedialog
 import time
 import os
 import sys
 
-CURRENT_VERSION = "6.5"
+CURRENT_VERSION = "7.0"
 
 # Firebase Realtime Database URL
 FB_HOST = "proservicetool-default-rtdb" + ".firebaseio" + ".com"
@@ -59,6 +59,7 @@ class ProUnlockTool(ctk.CTk):
         self.resizable(False, False)
         self.current_process = None
         self.logged_user = ""
+        self.user_expiry = "Permanent"
         self.is_admin = False
         self.pc_hwid = get_hwid()
 
@@ -158,6 +159,7 @@ class ProUnlockTool(ctk.CTk):
 
         if uname == ADMIN_USER and pwd == ADMIN_PASS:
             self.logged_user = "ADMIN"
+            self.user_expiry = "Permanent"
             self.is_admin = True
             self.launch_main_app()
             return
@@ -178,7 +180,19 @@ class ProUnlockTool(ctk.CTk):
                 if user_data.get("hwid") != self.pc_hwid:
                     self.after(0, lambda: self.login_failed("HWID Mismatch! Registered to another PC."))
                     return
+
+                expiry = user_data.get("expiry", "Permanent")
+                if expiry and expiry.lower() != "permanent":
+                    try:
+                        exp_date = datetime.strptime(expiry, "%Y-%m-%d").date()
+                        if datetime.now().date() > exp_date:
+                            self.after(0, lambda: self.login_failed(f"License Expired on {expiry}! Contact Admin."))
+                            return
+                    except Exception:
+                        pass
+
                 self.logged_user = uname
+                self.user_expiry = expiry if expiry else "Permanent"
                 self.is_admin = False
                 self.after(0, self.launch_main_app)
                 return
@@ -198,7 +212,7 @@ class ProUnlockTool(ctk.CTk):
     # ================= 2. MAIN UNLOCK TOOL UI =================
     def launch_main_app(self):
         self.auth_frame.destroy()
-        self.title(f"ProService Mobile Utility v{CURRENT_VERSION} | User: {self.logged_user} (Permanent License)")
+        self.title(f"ProService Mobile Utility v{CURRENT_VERSION} | User: {self.logged_user} | Exp: {self.user_expiry}")
         self.geometry("1060x650")
         self.resizable(True, True)
 
@@ -206,7 +220,7 @@ class ProUnlockTool(ctk.CTk):
         self.sidebar.pack(side="left", fill="y")
 
         ctk.CTkLabel(self.sidebar, text=f"PRO SERVICE\nv{CURRENT_VERSION}", font=ctk.CTkFont(size=22, weight="bold")).pack(pady=(20, 5))
-        ctk.CTkLabel(self.sidebar, text=f"User: {self.logged_user}\nStatus: Permanent", font=ctk.CTkFont(size=11, weight="bold"), text_color="#2ECC71").pack(pady=(0, 15))
+        ctk.CTkLabel(self.sidebar, text=f"User: {self.logged_user}\nExp: {self.user_expiry}", font=ctk.CTkFont(size=11, weight="bold"), text_color="#2ECC71").pack(pady=(0, 15))
 
         ctk.CTkButton(self.sidebar, text="ADB / App Manager", command=lambda: self.select_tab("ADB")).pack(pady=5, padx=15, fill="x")
         ctk.CTkButton(self.sidebar, text="Samsung Pro", command=lambda: self.select_tab("Samsung")).pack(pady=5, padx=15, fill="x")
@@ -215,7 +229,7 @@ class ProUnlockTool(ctk.CTk):
         ctk.CTkButton(self.sidebar, text="Qualcomm (EDL)", command=lambda: self.select_tab("Qualcomm")).pack(pady=5, padx=15, fill="x")
 
         if self.is_admin:
-            ctk.CTkButton(self.sidebar, text="ADMIN REQUESTS", fg_color="#C0392B", hover_color="#922B21", font=ctk.CTkFont(weight="bold"), command=self.open_admin_panel).pack(pady=(15, 5), padx=15, fill="x")
+            ctk.CTkButton(self.sidebar, text="ADMIN PANEL", fg_color="#C0392B", hover_color="#922B21", font=ctk.CTkFont(weight="bold"), command=self.open_admin_panel).pack(pady=(15, 5), padx=15, fill="x")
 
         ctk.CTkLabel(self.sidebar, text="Tools & Reports", font=ctk.CTkFont(size=13, weight="bold"), text_color="gray").pack(pady=(15, 5))
         ctk.CTkButton(self.sidebar, text="Device Manager", fg_color="#2E4053", hover_color="#1C2833", command=self.open_devmgmt).pack(pady=5, padx=15, fill="x")
@@ -268,62 +282,138 @@ class ProUnlockTool(ctk.CTk):
 
         self.log_box = ctk.CTkTextbox(self.main_frame)
         self.log_box.pack(fill="both", expand=True, padx=10, pady=(5, 10))
-        self.log(f"Welcome {self.logged_user}! Permanent License Active.\n")
+        self.log(f"Welcome {self.logged_user}! License Valid Till: {self.user_expiry}\n")
 
         self.select_tab("ADB")
         threading.Thread(target=self.device_scanner_loop, daemon=True).start()
 
-    # ================= 3. ADMIN PANEL (ACCEPT / REJECT REQUESTS) =================
+    # ================= 3. ADMIN PANEL (REQUESTS + ACTIVE USERS & EXPIRY) =================
     def open_admin_panel(self):
         admin_win = ctk.CTkToplevel(self)
-        admin_win.title("Admin Approval Panel - User Requests")
-        admin_win.geometry("760x480")
+        admin_win.title("Admin Control Panel - Requests & Active Users")
+        admin_win.geometry("860x540")
         admin_win.attributes("-topmost", True)
 
-        ctk.CTkLabel(admin_win, text="Pending Access Requests (Auto-Add Permanent)", font=ctk.CTkFont(size=16, weight="bold")).pack(pady=10)
+        admin_tabs = ctk.CTkTabview(admin_win, width=830, height=470)
+        admin_tabs.pack(padx=12, pady=8, fill="both", expand=True)
+        admin_tabs.add("Pending Requests")
+        admin_tabs.add("Active Users & Expiry")
 
-        scroll_frame = ctk.CTkScrollableFrame(admin_win, width=720, height=360)
-        scroll_frame.pack(padx=15, pady=5, fill="both", expand=True)
+        # --- TAB 1: PENDING REQUESTS ---
+        req_tab = admin_tabs.tab("Pending Requests")
+        req_scroll = ctk.CTkScrollableFrame(req_tab, width=790, height=390)
+        req_scroll.pack(padx=10, pady=5, fill="both", expand=True)
 
-        def load_requests():
-            for w in scroll_frame.winfo_children():
+        # --- TAB 2: ACTIVE USERS & EXPIRY MANAGEMENT ---
+        users_tab = admin_tabs.tab("Active Users & Expiry")
+        ctk.CTkLabel(users_tab, text="Format: YYYY-MM-DD (e.g. 2027-01-30) or Permanent", font=ctk.CTkFont(size=12), text_color="#5DADE2").pack(pady=(2, 4))
+        users_scroll = ctk.CTkScrollableFrame(users_tab, width=790, height=370)
+        users_scroll.pack(padx=10, pady=5, fill="both", expand=True)
+
+        def load_all_admin_data():
+            # 1. Load Requests
+            for w in req_scroll.winfo_children():
                 w.destroy()
             try:
                 reqs = requests.get(f"{FIREBASE_URL}/requests.json", timeout=8).json()
                 if not reqs:
-                    ctk.CTkLabel(scroll_frame, text="No pending user requests right now.", text_color="gray").pack(pady=20)
-                    return
-                for uname, info in reqs.items():
-                    card = ctk.CTkFrame(scroll_frame, fg_color="#1B2631")
-                    card.pack(fill="x", pady=6, padx=5)
+                    ctk.CTkLabel(req_scroll, text="No pending user requests right now.", text_color="gray").pack(pady=20)
+                else:
+                    for uname, info in reqs.items():
+                        card = ctk.CTkFrame(req_scroll, fg_color="#1B2631")
+                        card.pack(fill="x", pady=6, padx=5)
 
-                    txt = f"User: {uname}  |  HWID: {info.get('hwid')}  |  Date: {info.get('date')}"
-                    ctk.CTkLabel(card, text=txt, font=ctk.CTkFont(size=12, weight="bold")).pack(side="left", padx=12, pady=12)
+                        txt = f"User: {uname}  |  HWID: {info.get('hwid')}  |  Date: {info.get('date')}"
+                        ctk.CTkLabel(card, text=txt, font=ctk.CTkFont(size=12, weight="bold")).pack(side="left", padx=10, pady=12)
 
-                    ctk.CTkButton(card, text="Reject", width=80, height=32, fg_color="#C0392B", hover_color="#922B21", command=lambda u=uname: reject_user(u)).pack(side="right", padx=(5, 10), pady=8)
-                    ctk.CTkButton(card, text="Accept", width=90, height=32, fg_color="#27AE60", hover_color="#1E8449", command=lambda u=uname, i=info: accept_user(u, i)).pack(side="right", padx=5, pady=8)
+                        plan_menu = ctk.CTkOptionMenu(card, values=["Permanent", "30 Days", "90 Days", "1 Year"], width=115, height=30)
+                        plan_menu.pack(side="left", padx=8)
+
+                        ctk.CTkButton(card, text="Reject", width=75, height=30, fg_color="#C0392B", hover_color="#922B21", command=lambda u=uname: reject_user(u)).pack(side="right", padx=(5, 10), pady=8)
+                        ctk.CTkButton(card, text="Accept", width=85, height=30, fg_color="#27AE60", hover_color="#1E8449", command=lambda u=uname, i=info, pm=plan_menu: accept_user(u, i, pm.get())).pack(side="right", padx=5, pady=8)
             except Exception as e:
-                ctk.CTkLabel(scroll_frame, text=f"Error loading requests: {e}", text_color="red").pack(pady=20)
+                ctk.CTkLabel(req_scroll, text=f"Error loading requests: {e}", text_color="red").pack(pady=20)
 
-        def accept_user(uname, info):
+            # 2. Load Active Users
+            for w in users_scroll.winfo_children():
+                w.destroy()
+            try:
+                users = requests.get(f"{FIREBASE_URL}/users.json", timeout=8).json()
+                if not users:
+                    ctk.CTkLabel(users_scroll, text="No active users found.", text_color="gray").pack(pady=20)
+                else:
+                    for uname, uinfo in users.items():
+                        ucard = ctk.CTkFrame(users_scroll, fg_color="#1B2631")
+                        ucard.pack(fill="x", pady=5, padx=5)
+
+                        is_active = uinfo.get("active", True)
+                        st_txt = "ACTIVE" if is_active else "BLOCKED"
+                        st_col = "#2ECC71" if is_active else "#E74C3C"
+
+                        ctk.CTkLabel(ucard, text=f"{uname} ({uinfo.get('hwid')})", font=ctk.CTkFont(size=12, weight="bold"), width=230, anchor="w").pack(side="left", padx=10, pady=10)
+                        ctk.CTkLabel(ucard, text=st_txt, font=ctk.CTkFont(size=11, weight="bold"), text_color=st_col, width=65).pack(side="left", padx=4)
+
+                        exp_entry = ctk.CTkEntry(ucard, width=115, height=28)
+                        exp_entry.insert(0, uinfo.get("expiry", "Permanent"))
+                        exp_entry.pack(side="left", padx=6)
+
+                        ctk.CTkButton(ucard, text="Save Exp", width=75, height=28, fg_color="#2874A6", command=lambda u=uname, e=exp_entry: update_expiry(u, e.get().strip())).pack(side="left", padx=4)
+                        
+                        blk_txt = "Block" if is_active else "Unblock"
+                        blk_col = "#D35400" if is_active else "#27AE60"
+                        ctk.CTkButton(ucard, text=blk_txt, width=70, height=28, fg_color=blk_col, command=lambda u=uname, st=not is_active: toggle_block(u, st)).pack(side="left", padx=4)
+                        ctk.CTkButton(ucard, text="Delete", width=65, height=28, fg_color="#C0392B", command=lambda u=uname: delete_user(u)).pack(side="right", padx=(4, 10))
+            except Exception as e:
+                ctk.CTkLabel(users_scroll, text=f"Error loading users: {e}", text_color="red").pack(pady=20)
+
+        def accept_user(uname, info, plan):
+            exp_val = "Permanent"
+            if plan == "30 Days":
+                exp_val = (datetime.now() + timedelta(days=30)).strftime("%Y-%m-%d")
+            elif plan == "90 Days":
+                exp_val = (datetime.now() + timedelta(days=90)).strftime("%Y-%m-%d")
+            elif plan == "1 Year":
+                exp_val = (datetime.now() + timedelta(days=365)).strftime("%Y-%m-%d")
+
             perm_data = {
                 "password": info.get("password"),
                 "hwid": info.get("hwid"),
                 "active": True,
+                "expiry": exp_val,
                 "approved_on": datetime.now().strftime("%Y-%m-%d")
             }
             requests.put(f"{FIREBASE_URL}/users/{uname}.json", json=perm_data, timeout=8)
             requests.delete(f"{FIREBASE_URL}/requests/{uname}.json", timeout=8)
-            self.log(f"[ADMIN] Approved {uname} permanently (HWID: {info.get('hwid')})\n")
-            load_requests()
+            self.log(f"[ADMIN] Approved {uname} | Expiry: {exp_val}\n")
+            load_all_admin_data()
 
         def reject_user(uname):
             requests.delete(f"{FIREBASE_URL}/requests/{uname}.json", timeout=8)
             self.log(f"[ADMIN] Rejected request from {uname}\n")
-            load_requests()
+            load_all_admin_data()
 
-        ctk.CTkButton(admin_win, text="Refresh List", width=120, command=load_requests).pack(pady=8)
-        threading.Thread(target=load_requests, daemon=True).start()
+        def update_expiry(uname, new_exp):
+            if not new_exp:
+                new_exp = "Permanent"
+            requests.patch(f"{FIREBASE_URL}/users/{uname}.json", json={"expiry": new_exp}, timeout=8)
+            self.log(f"[ADMIN] Updated {uname} Expiry -> {new_exp}\n")
+            messagebox.showinfo("Updated", f"Expiry updated for {uname}: {new_exp}", parent=admin_win)
+            load_all_admin_data()
+
+        def toggle_block(uname, new_status):
+            requests.patch(f"{FIREBASE_URL}/users/{uname}.json", json={"active": new_status}, timeout=8)
+            state_str = "Unblocked" if new_status else "Blocked"
+            self.log(f"[ADMIN] User {uname} {state_str}\n")
+            load_all_admin_data()
+
+        def delete_user(uname):
+            if messagebox.askyesno("Confirm Delete", f"Remove user '{uname}' permanently?", parent=admin_win):
+                requests.delete(f"{FIREBASE_URL}/users/{uname}.json", timeout=8)
+                self.log(f"[ADMIN] Deleted user {uname}\n")
+                load_all_admin_data()
+
+        ctk.CTkButton(admin_win, text="Refresh All Lists", width=150, command=load_all_admin_data).pack(pady=(0, 8))
+        threading.Thread(target=load_all_admin_data, daemon=True).start()
 
     def read_full_phone_info(self):
         def task():
