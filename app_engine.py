@@ -632,3 +632,4 @@ class SUnlockerApp(ctk.CTk):
 if __name__ == "__main__":
     app = SUnlockerApp()
     app.mainloop()
+ProUnlockTool = SUnlockerApp
