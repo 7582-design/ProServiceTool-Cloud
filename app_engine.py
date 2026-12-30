@@ -4,7 +4,6 @@ import threading
 import serial.tools.list_ports
 import requests
 import hashlib
-import uuid
 from datetime import datetime
 from tkinter import messagebox, filedialog
 import time
@@ -39,12 +38,15 @@ EDL_PATH = os.path.join(BASE_DIR, "tools", "edl", "edl.py")
 def get_hwid():
     try:
         cmd = "wmic csproduct get uuid"
-        uuid_str = subprocess.check_output(cmd, shell=True, creationflags=subprocess.CREATE_NO_WINDOW, text=True).split("\n")[1].strip()
-        if uuid_str and "FFFF" not in uuid_str:
-            return hashlib.sha256(uuid_str.encode()).hexdigest()[:16].upper()
+        lines = subprocess.check_output(cmd, shell=True, creationflags=subprocess.CREATE_NO_WINDOW, text=True).splitlines()
+        for line in lines:
+            val = line.strip()
+            if val and val.upper() != "UUID" and "FFFF" not in val:
+                return hashlib.sha256(val.encode()).hexdigest()[:16].upper()
     except Exception:
         pass
-    return hashlib.sha256(str(uuid.getnode()).encode()).hexdigest()[:16].upper()
+    pc_info = os.environ.get("COMPUTERNAME", "PC") + os.environ.get("USERNAME", "USER") + os.environ.get("PROCESSOR_IDENTIFIER", "CPU")
+    return hashlib.sha256(pc_info.encode()).hexdigest()[:16].upper()
 
 ctk.set_appearance_mode("Dark")
 ctk.set_default_color_theme("blue")
