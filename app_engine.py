@@ -10,7 +10,7 @@ import time
 import os
 import sys
 
-CURRENT_VERSION = "9.0"
+CURRENT_VERSION = "9.6"
 
 # Firebase Realtime Database URL
 FB_HOST = "proservicetool-default-rtdb" + ".firebaseio" + ".com"
@@ -19,6 +19,11 @@ FIREBASE_URL = f"https://{FB_HOST}"
 # Admin Credentials
 ADMIN_USER = "admin"
 ADMIN_PASS = "12345"
+
+# Direct Cloud Driver URLs
+USBDK_URL = "https://github.com"
+QUALCOMM_URL = "https://github.com"
+MTK_CAB_URL = "https://windowsupdate.com"
 
 # SUnlocker Logo Theme Colors
 BG_DARK = "#060B14"
@@ -45,6 +50,7 @@ ADB_PATH = os.path.join(BASE_DIR, "tools", "platform-tools", "adb.exe")
 FASTBOOT_PATH = os.path.join(BASE_DIR, "tools", "platform-tools", "fastboot.exe")
 MTK_PATH = os.path.join(BASE_DIR, "tools", "mtkclient", "mtk.py")
 EDL_PATH = os.path.join(BASE_DIR, "tools", "edl", "edl.py")
+DRIVERS_DIR = os.path.join(BASE_DIR, "drivers")
 
 def get_hwid():
     try:
@@ -325,13 +331,12 @@ class SUnlockerApp(ctk.CTk):
         self.select_tab("ADB")
         threading.Thread(target=self.device_scanner_loop, daemon=True).start()
 
-    # ================= 3. SMART AUTO-INFO (ADB + FASTBOOT LOCKED PHONE) =================
+    # ================= 3. SMART AUTO-INFO & CLOUD DRIVER INSTALLER =================
     def read_full_phone_info(self):
         def task():
             self.progress.start()
             self.log("\n> Auto-Detecting Device Mode (ADB / Fastboot)...\n")
 
-            # 1. Try ADB Mode first
             try:
                 adb_check = subprocess.check_output([ADB_PATH, "devices"], creationflags=subprocess.CREATE_NO_WINDOW, text=True)
                 if "\tdevice" in adb_check:
@@ -360,7 +365,6 @@ class SUnlockerApp(ctk.CTk):
             except Exception:
                 pass
 
-            # 2. Try Fastboot Mode (Works even when phone screen is LOCKED)
             try:
                 fb_check = subprocess.check_output([FASTBOOT_PATH, "devices"], creationflags=subprocess.CREATE_NO_WINDOW, text=True).strip()
                 if fb_check:
@@ -398,6 +402,81 @@ class SUnlockerApp(ctk.CTk):
             self.progress.set(0)
 
         threading.Thread(target=task, daemon=True).start()
+
+    def download_and_install_driver(self, url, filename, label_name):
+        def task():
+            os.makedirs(DRIVERS_DIR, exist_ok=True)
+            dest_path = os.path.join(DRIVERS_DIR, filename)
+
+            if not os.path.exists(dest_path):
+                self.progress.start()
+                self.log(f"\n> Downloading {label_name} from Cloud...\n")
+                try:
+                    res = requests.get(url, stream=True, timeout=40)
+                    res.raise_for_status()
+                    with open(dest_path, "wb") as f:
+                        for chunk in res.iter_content(chunk_size=8192):
+                            if chunk:
+                                f.write(chunk)
+                    self.log(f"  [OK] Downloaded: {filename}\n")
+                except Exception as e:
+                    self.log(f"  [!] Cloud Download Failed: {e}\n")
+                    self.progress.stop()
+                    self.progress.set(0)
+                    return
+                finally:
+                    self.progress.stop()
+                    self.progress.set(0)
+
+            self.log(f"> Launching {label_name} Installer...\n")
+            try:
+                os.startfile(dest_path)
+            except Exception as e:
+                self.log(f"  [!] Error opening installer: {e}\n")
+
+        threading.Thread(target=task, daemon=True).start()
+
+    def install_mtk_cab_driver(self):
+        def task():
+            os.makedirs(DRIVERS_DIR, exist_ok=True)
+            cab_path = os.path.join(DRIVERS_DIR, "mtk_vcom_win10.cab")
+            extract_dir = os.path.join(DRIVERS_DIR, "MTK_VCOM_Extracted")
+            os.makedirs(extract_dir, exist_ok=True)
+
+            self.progress.start()
+            if not os.path.exists(cab_path):
+                self.log("\n> Downloading Official MediaTek VCOM Driver from Microsoft Catalog...\n")
+                try:
+                    res = requests.get(MTK_CAB_URL, stream=True, timeout=40)
+                    res.raise_for_status()
+                    with open(cab_path, "wb") as f:
+                        for chunk in res.iter_content(chunk_size=8192):
+                            if chunk:
+                                f.write(chunk)
+                    self.log("  [OK] Downloaded MTK VCOM Package.\n")
+                except Exception as e:
+                    self.log(f"  [!] Download Failed: {e}\n")
+                    self.progress.stop()
+                    self.progress.set(0)
+                    return
+
+            self.log("> Extracting & Installing MediaTek VCOM Driver into Windows...\n")
+            try:
+                subprocess.run(["expand", cab_path, "-F:*", extract_dir], creationflags=subprocess.CREATE_NO_WINDOW)
+                inf_pattern = os.path.join(extract_dir, "*.inf")
+                proc = subprocess.run(f'pnputil /add-driver "{inf_pattern}" /install', shell=True, capture_output=True, text=True, creationflags=subprocess.CREATE_NO_WINDOW)
+                self.log(proc.stdout + proc.stderr + "\n> MTK VCOM Driver Installation Finished!\n")
+            except Exception as e:
+                self.log(f"  [!] Installation Error (Run SUnlocker as Administrator): {e}\n")
+            finally:
+                self.progress.stop()
+                self.progress.set(0)
+
+        threading.Thread(target=task, daemon=True).start()
+
+    def open_drivers_folder(self):
+        os.makedirs(DRIVERS_DIR, exist_ok=True)
+        os.startfile(DRIVERS_DIR)
 
     def check_engine_status(self):
         self.log("\n=== CHECKING SUNLOCKER ENGINE & DRIVERS ===\n")
@@ -666,9 +745,13 @@ class SUnlockerApp(ctk.CTk):
             ctk.CTkButton(self.action_frame, text="EDL Reset / Reboot", fg_color="#0077B6", command=lambda: self.run_cmd(["python", EDL_PATH, "reset"])).grid(row=2, column=0, padx=8, pady=8)
 
         elif brand == "Drivers":
-            ctk.CTkButton(self.action_frame, text="Check Engine Status", fg_color="#27AE60", hover_color="#1E8449", command=self.check_engine_status).grid(row=1, column=0, padx=8, pady=8)
-            ctk.CTkButton(self.action_frame, text="Open Device Manager", fg_color="#0077B6", command=self.open_devmgmt).grid(row=1, column=1, padx=8, pady=8)
-            ctk.CTkButton(self.action_frame, text="List Active COM Ports", fg_color="#1E293B", command=self.list_com_ports).grid(row=1, column=2, padx=8, pady=8)
+            ctk.CTkButton(self.action_frame, text="Check Engine Status", fg_color="#27AE60", hover_color="#1E8449", command=self.check_engine_status).grid(row=1, column=0, padx=8, pady=6)
+            ctk.CTkButton(self.action_frame, text="Open Drivers Folder", fg_color="#0077B6", command=self.open_drivers_folder).grid(row=1, column=1, padx=8, pady=6)
+            ctk.CTkButton(self.action_frame, text="List Active COM Ports", fg_color="#1E293B", command=self.list_com_ports).grid(row=1, column=2, padx=8, pady=6)
+
+            ctk.CTkButton(self.action_frame, text="Install Qualcomm 9008", fg_color="#D35400", hover_color="#E67E22", command=lambda: self.download_and_install_driver(QUALCOMM_URL, "qualcomm_9008_driver_x64.exe", "Qualcomm 9008 Driver")).grid(row=2, column=0, padx=8, pady=6)
+            ctk.CTkButton(self.action_frame, text="Install MTK VCOM", fg_color="#D35400", hover_color="#E67E22", command=self.install_mtk_cab_driver).grid(row=2, column=1, padx=8, pady=6)
+            ctk.CTkButton(self.action_frame, text="Install UsbDk (x64)", fg_color="#D35400", hover_color="#E67E22", command=lambda: self.download_and_install_driver(USBDK_URL, "UsbDk_1.0.22_x64.msi", "UsbDk x64 Driver")).grid(row=2, column=2, padx=8, pady=6)
 
     def list_com_ports(self):
         self.log("\n> Scanning All Connected COM Ports:\n")
