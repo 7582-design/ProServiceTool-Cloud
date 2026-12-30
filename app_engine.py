@@ -3,19 +3,23 @@ import subprocess
 import threading
 import serial.tools.list_ports
 import requests
+import hashlib
+import uuid
 from datetime import datetime
 from tkinter import messagebox, filedialog
 import time
 import os
 import sys
 
-CURRENT_VERSION = "5.0"
-DOMAIN = "raw." + "githubusercontent" + ".com"
-GITHUB_USER = "7582-design"
-REPO_NAME = "ProServiceTool-Cloud"
+CURRENT_VERSION = "6.0"
 
-CLOUD_VERSION_URL = f"https://{DOMAIN}/{GITHUB_USER}/{REPO_NAME}/main/version.json"
-CLOUD_USERS_URL = f"https://{DOMAIN}/{GITHUB_USER}/{REPO_NAME}/main/users.json"
+# Firebase Realtime Database URL
+FB_HOST = "proservicetool-default-rtdb" + ".firebaseio" + ".com"
+FIREBASE_URL = f"https://{FB_HOST}"
+
+# Admin Credentials (உங்கள் Admin லாகின்)
+ADMIN_USER = "admin"
+ADMIN_PASS = "12345"
 
 def get_base_path():
     if getattr(sys, 'frozen', False):
@@ -32,18 +36,29 @@ FASTBOOT_PATH = os.path.join(BASE_DIR, "tools", "platform-tools", "fastboot.exe"
 MTK_PATH = os.path.join(BASE_DIR, "tools", "mtkclient", "mtk.py")
 EDL_PATH = os.path.join(BASE_DIR, "tools", "edl", "edl.py")
 
+def get_hwid():
+    try:
+        cmd = "wmic csproduct get uuid"
+        uuid_str = subprocess.check_output(cmd, shell=True, creationflags=subprocess.CREATE_NO_WINDOW, text=True).split("\n")[1].strip()
+        if uuid_str and "FFFF" not in uuid_str:
+            return hashlib.sha256(uuid_str.encode()).hexdigest()[:16].upper()
+    except Exception:
+        pass
+    return hashlib.sha256(str(uuid.getnode()).encode()).hexdigest()[:16].upper()
+
 ctk.set_appearance_mode("Dark")
 ctk.set_default_color_theme("blue")
 
 class ProUnlockTool(ctk.CTk):
     def __init__(self):
         super().__init__()
-        self.title(f"ProService Mobile Utility v{CURRENT_VERSION} - Login")
-        self.geometry("420x360")
+        self.title(f"ProService Mobile Utility v{CURRENT_VERSION} - Authentication")
+        self.geometry("450x440")
         self.resizable(False, False)
         self.current_process = None
         self.logged_user = ""
-        self.user_expiry = ""
+        self.is_admin = False
+        self.pc_hwid = get_hwid()
 
         icon_path = os.path.join(BASE_DIR, "app.ico")
         if os.path.exists(icon_path):
@@ -52,82 +67,144 @@ class ProUnlockTool(ctk.CTk):
             except Exception:
                 pass
 
-        self.build_login_ui()
+        self.build_auth_ui()
 
-    # ================= 1. CLOUD LOGIN SCREEN =================
-    def build_login_ui(self):
-        self.login_frame = ctk.CTkFrame(self)
-        self.login_frame.pack(fill="both", expand=True, padx=25, pady=25)
+    # ================= 1. USER LOGIN & REQUEST ACCESS SCREEN =================
+    def build_auth_ui(self):
+        self.auth_frame = ctk.CTkFrame(self)
+        self.auth_frame.pack(fill="both", expand=True, padx=20, pady=20)
 
-        ctk.CTkLabel(self.login_frame, text="PRO SERVICE TOOL", font=ctk.CTkFont(size=22, weight="bold")).pack(pady=(15, 5))
-        ctk.CTkLabel(self.login_frame, text=f"Cloud License Authentication (v{CURRENT_VERSION})", text_color="gray").pack(pady=(0, 20))
+        ctk.CTkLabel(self.auth_frame, text="PRO SERVICE TOOL", font=ctk.CTkFont(size=22, weight="bold")).pack(pady=(12, 2))
+        ctk.CTkLabel(self.auth_frame, text=f"Your PC HWID: {self.pc_hwid}", font=ctk.CTkFont(size=11, weight="bold"), text_color="#5DADE2").pack(pady=(0, 10))
 
-        self.user_entry = ctk.CTkEntry(self.login_frame, placeholder_text="Username", width=260, height=36)
-        self.user_entry.pack(pady=8)
+        self.tabview = ctk.CTkTabview(self.auth_frame, width=380, height=270)
+        self.tabview.pack(padx=10, pady=5)
+        self.tabview.add("User Login")
+        self.tabview.add("Request Access")
 
-        self.pass_entry = ctk.CTkEntry(self.login_frame, placeholder_text="Password / License Key", show="*", width=260, height=36)
-        self.pass_entry.pack(pady=8)
+        # --- TAB 1: USER LOGIN ---
+        login_tab = self.tabview.tab("User Login")
+        self.login_user_entry = ctk.CTkEntry(login_tab, placeholder_text="Enter Username", width=270, height=36)
+        self.login_user_entry.pack(pady=(18, 8))
 
-        self.login_status = ctk.CTkLabel(self.login_frame, text="", text_color="#E74C3C", font=ctk.CTkFont(size=12))
-        self.login_status.pack(pady=5)
+        self.login_pass_entry = ctk.CTkEntry(login_tab, placeholder_text="Enter Password", show="*", width=270, height=36)
+        self.login_pass_entry.pack(pady=8)
 
-        self.login_btn = ctk.CTkButton(self.login_frame, text="LOGIN TO SERVER", width=260, height=38, font=ctk.CTkFont(weight="bold"), command=self.start_login)
-        self.login_btn.pack(pady=10)
+        self.login_msg = ctk.CTkLabel(login_tab, text="", text_color="#E74C3C", font=ctk.CTkFont(size=12))
+        self.login_msg.pack(pady=4)
+
+        self.login_btn = ctk.CTkButton(login_tab, text="LOGIN TO TOOL", width=270, height=38, font=ctk.CTkFont(weight="bold"), command=self.start_login)
+        self.login_btn.pack(pady=8)
+
+        # --- TAB 2: NEW USER REQUEST ACCESS ---
+        req_tab = self.tabview.tab("Request Access")
+        self.req_user_entry = ctk.CTkEntry(req_tab, placeholder_text="Create Username (e.g. ravi_mobile)", width=270, height=36)
+        self.req_user_entry.pack(pady=(15, 8))
+
+        self.req_pass_entry = ctk.CTkEntry(req_tab, placeholder_text="Create Password", width=270, height=36)
+        self.req_pass_entry.pack(pady=8)
+
+        self.req_msg = ctk.CTkLabel(req_tab, text="", text_color="#F39C12", font=ctk.CTkFont(size=12))
+        self.req_msg.pack(pady=4)
+
+        self.req_btn = ctk.CTkButton(req_tab, text="SEND REQUEST TO ADMIN", width=270, height=38, fg_color="#117864", hover_color="#0E6251", font=ctk.CTkFont(weight="bold"), command=self.start_request)
+        self.req_btn.pack(pady=8)
+
+    def start_request(self):
+        uname = self.req_user_entry.get().strip().lower()
+        pwd = self.req_pass_entry.get().strip()
+        if not uname or not pwd:
+            self.req_msg.configure(text="Please enter Username & Password!", text_color="#E74C3C")
+            return
+        if any(c in uname for c in [".", "#", "$", "[", "]", "/"]):
+            self.req_msg.configure(text="Avoid special symbols in Username!", text_color="#E74C3C")
+            return
+        self.req_btn.configure(state="disabled", text="Sending Request...")
+        threading.Thread(target=self.send_firebase_request, args=(uname, pwd), daemon=True).start()
+
+    def send_firebase_request(self, uname, pwd):
+        try:
+            check_user = requests.get(f"{FIREBASE_URL}/users/{uname}.json", timeout=8).json()
+            if check_user is not None:
+                self.after(0, lambda: self.req_done("Username already registered! Try Login.", "#E74C3C"))
+                return
+
+            payload = {
+                "password": pwd,
+                "hwid": self.pc_hwid,
+                "date": datetime.now().strftime("%Y-%m-%d %H:%M"),
+                "status": "pending"
+            }
+            res = requests.put(f"{FIREBASE_URL}/requests/{uname}.json", json=payload, timeout=8)
+            if res.status_code == 200:
+                self.after(0, lambda: self.req_done("Request Sent! Wait for Admin Approval.", "#2ECC71"))
+            else:
+                self.after(0, lambda: self.req_done("Server Error! Try again.", "#E74C3C"))
+        except Exception:
+            self.after(0, lambda: self.req_done("No Internet Connection!", "#E74C3C"))
+
+    def req_done(self, msg, color):
+        self.req_msg.configure(text=msg, text_color=color)
+        self.req_btn.configure(state="normal", text="SEND REQUEST TO ADMIN")
 
     def start_login(self):
-        username = self.user_entry.get().strip()
-        password = self.pass_entry.get().strip()
-        if not username or not password:
-            self.login_status.configure(text="Please enter Username & Password!")
+        uname = self.login_user_entry.get().strip().lower()
+        pwd = self.login_pass_entry.get().strip()
+        if not uname or not pwd:
+            self.login_msg.configure(text="Enter Username & Password!", text_color="#E74C3C")
             return
-        self.login_btn.configure(state="disabled", text="Verifying License...")
-        threading.Thread(target=self.verify_cloud_login, args=(username, password), daemon=True).start()
 
-    def verify_cloud_login(self, username, password):
+        if uname == ADMIN_USER and pwd == ADMIN_PASS:
+            self.logged_user = "ADMIN"
+            self.is_admin = True
+            self.launch_main_app()
+            return
+
+        self.login_btn.configure(state="disabled", text="Verifying...")
+        threading.Thread(target=self.verify_user_login, args=(uname, pwd), daemon=True).start()
+
+    def verify_user_login(self, uname, pwd):
         try:
-            res = requests.get(CLOUD_USERS_URL, timeout=8)
-            if res.status_code == 200:
-                users_db = res.json()
-                if username in users_db:
-                    user_info = users_db[username]
-                    if not user_info.get("active", False):
-                        self.after(0, lambda: self.login_failed("Account is Disabled / Blocked by Admin!"))
-                        return
-                    if user_info.get("password") == password:
-                        expiry_str = user_info.get("expiry", "2099-12-31")
-                        expiry_date = datetime.strptime(expiry_str, "%Y-%m-%d")
-                        if datetime.now() > expiry_date:
-                            self.after(0, lambda: self.login_failed(f"License Expired on {expiry_str}!"))
-                            return
-                        self.logged_user = username
-                        self.user_expiry = expiry_str
-                        self.after(0, self.launch_main_app)
-                    else:
-                        self.after(0, lambda: self.login_failed("Invalid Password!"))
-                else:
-                    self.after(0, lambda: self.login_failed("Username not found!"))
+            user_data = requests.get(f"{FIREBASE_URL}/users/{uname}.json", timeout=8).json()
+            if user_data:
+                if not user_data.get("active", True):
+                    self.after(0, lambda: self.login_failed("Account Blocked by Admin!"))
+                    return
+                if user_data.get("password") != pwd:
+                    self.after(0, lambda: self.login_failed("Incorrect Password!"))
+                    return
+                if user_data.get("hwid") != self.pc_hwid:
+                    self.after(0, lambda: self.login_failed("HWID Mismatch! Registered to another PC."))
+                    return
+                self.logged_user = uname
+                self.is_admin = False
+                self.after(0, self.launch_main_app)
+                return
+
+            req_data = requests.get(f"{FIREBASE_URL}/requests/{uname}.json", timeout=8).json()
+            if req_data:
+                self.after(0, lambda: self.login_failed("Approval Pending! Contact Admin."))
             else:
-                self.after(0, lambda: self.login_failed("Cloud Server Error! Check users.json"))
+                self.after(0, lambda: self.login_failed("User not found! Click 'Request Access'."))
         except Exception:
             self.after(0, lambda: self.login_failed("No Internet Connection!"))
 
     def login_failed(self, msg):
-        self.login_status.configure(text=msg)
-        self.login_btn.configure(state="normal", text="LOGIN TO SERVER")
+        self.login_msg.configure(text=msg, text_color="#E74C3C")
+        self.login_btn.configure(state="normal", text="LOGIN TO TOOL")
 
     # ================= 2. MAIN UNLOCK TOOL UI =================
     def launch_main_app(self):
-        self.login_frame.destroy()
-        self.title(f"ProService Mobile Utility v{CURRENT_VERSION} | User: {self.logged_user} (Valid till: {self.user_expiry})")
-        self.geometry("1050x640")
+        self.auth_frame.destroy()
+        self.title(f"ProService Mobile Utility v{CURRENT_VERSION} | User: {self.logged_user} (Permanent License)")
+        self.geometry("1060x650")
         self.resizable(True, True)
 
-        # இடதுபுற மெனு (Sidebar)
-        self.sidebar = ctk.CTkFrame(self, width=200, corner_radius=0)
+        self.sidebar = ctk.CTkFrame(self, width=210, corner_radius=0)
         self.sidebar.pack(side="left", fill="y")
 
         ctk.CTkLabel(self.sidebar, text=f"PRO SERVICE\nv{CURRENT_VERSION}", font=ctk.CTkFont(size=22, weight="bold")).pack(pady=(20, 5))
-        ctk.CTkLabel(self.sidebar, text=f"License: {self.logged_user}\nExp: {self.user_expiry}", font=ctk.CTkFont(size=11), text_color="#2ECC71").pack(pady=(0, 15))
+        ctk.CTkLabel(self.sidebar, text=f"User: {self.logged_user}\nStatus: Permanent", font=ctk.CTkFont(size=11, weight="bold"), text_color="#2ECC71").pack(pady=(0, 15))
 
         ctk.CTkButton(self.sidebar, text="ADB / App Manager", command=lambda: self.select_tab("ADB")).pack(pady=5, padx=15, fill="x")
         ctk.CTkButton(self.sidebar, text="Samsung Pro", command=lambda: self.select_tab("Samsung")).pack(pady=5, padx=15, fill="x")
@@ -135,31 +212,30 @@ class ProUnlockTool(ctk.CTk):
         ctk.CTkButton(self.sidebar, text="MediaTek (MTK)", command=lambda: self.select_tab("MTK")).pack(pady=5, padx=15, fill="x")
         ctk.CTkButton(self.sidebar, text="Qualcomm (EDL)", command=lambda: self.select_tab("Qualcomm")).pack(pady=5, padx=15, fill="x")
 
-        ctk.CTkLabel(self.sidebar, text="Tools & Reports", font=ctk.CTkFont(size=13, weight="bold"), text_color="gray").pack(pady=(20, 5))
+        if self.is_admin:
+            ctk.CTkButton(self.sidebar, text="ADMIN REQUESTS", fg_color="#C0392B", hover_color="#922B21", font=ctk.CTkFont(weight="bold"), command=self.open_admin_panel).pack(pady=(15, 5), padx=15, fill="x")
+
+        ctk.CTkLabel(self.sidebar, text="Tools & Reports", font=ctk.CTkFont(size=13, weight="bold"), text_color="gray").pack(pady=(15, 5))
         ctk.CTkButton(self.sidebar, text="Device Manager", fg_color="#2E4053", hover_color="#1C2833", command=self.open_devmgmt).pack(pady=5, padx=15, fill="x")
         ctk.CTkButton(self.sidebar, text="Export Log Report", fg_color="#117864", hover_color="#0E6251", command=self.save_log).pack(pady=5, padx=15, fill="x")
 
-        # வலதுபுறம் மெயின் பகுதி
         self.main_frame = ctk.CTkFrame(self)
         self.main_frame.pack(side="right", fill="both", expand=True, padx=10, pady=10)
 
-        # Top Live Status Bar
         self.status_bar = ctk.CTkFrame(self.main_frame, height=40, fg_color="#1B2631")
         self.status_bar.pack(fill="x", padx=10, pady=(10, 5))
         
         self.status_label = ctk.CTkLabel(self.status_bar, text="Scanning for USB Devices & COM Ports...", font=ctk.CTkFont(size=13, weight="bold"), text_color="#F39C12")
         self.status_label.pack(side="left", padx=15, pady=8)
 
-        ctk.CTkLabel(self.status_bar, text=f"Server: Online (v{CURRENT_VERSION})", font=ctk.CTkFont(size=12, weight="bold"), text_color="#2ECC71").pack(side="right", padx=15, pady=8)
+        ctk.CTkLabel(self.status_bar, text="Cloud Server: Connected", font=ctk.CTkFont(size=12, weight="bold"), text_color="#2ECC71").pack(side="right", padx=15, pady=8)
 
-        # நடுப்பகுதி: இடதுபுறம் பட்டன்கள் + வலதுபுறம் PHONE INFO CARD
         self.middle_container = ctk.CTkFrame(self.main_frame, fg_color="transparent")
         self.middle_container.pack(fill="x", padx=10, pady=5)
 
         self.action_frame = ctk.CTkFrame(self.middle_container)
         self.action_frame.pack(side="left", fill="both", expand=True, padx=(0, 8))
 
-        # ================= 3. PHONE INFO CARD =================
         self.info_card = ctk.CTkFrame(self.middle_container, width=270, fg_color="#17202A")
         self.info_card.pack(side="right", fill="y")
         self.info_card.pack_propagate(False)
@@ -167,8 +243,7 @@ class ProUnlockTool(ctk.CTk):
         ctk.CTkLabel(self.info_card, text="PHONE INFO CARD", font=ctk.CTkFont(size=14, weight="bold"), text_color="#5DADE2").pack(pady=(10, 5))
         
         self.info_labels = {}
-        fields = ["Brand", "Model", "Android", "Security", "Serial", "Battery"]
-        for field in fields:
+        for field in ["Brand", "Model", "Android", "Security", "Serial", "Battery"]:
             row = ctk.CTkFrame(self.info_card, fg_color="transparent")
             row.pack(fill="x", padx=12, pady=2)
             ctk.CTkLabel(row, text=f"{field}:", font=ctk.CTkFont(size=12, weight="bold"), text_color="gray", width=65, anchor="w").pack(side="left")
@@ -178,7 +253,6 @@ class ProUnlockTool(ctk.CTk):
 
         ctk.CTkButton(self.info_card, text="Read Full Phone Info", height=28, fg_color="#2874A6", command=self.read_full_phone_info).pack(pady=(10, 10), padx=15, fill="x")
 
-        # ================= 4. PROGRESS BAR & LOG =================
         self.progress = ctk.CTkProgressBar(self.main_frame, mode="indeterminate", height=8)
         self.progress.pack(fill="x", padx=10, pady=(4, 4))
         self.progress.set(0)
@@ -192,10 +266,62 @@ class ProUnlockTool(ctk.CTk):
 
         self.log_box = ctk.CTkTextbox(self.main_frame)
         self.log_box.pack(fill="both", expand=True, padx=10, pady=(5, 10))
-        self.log(f"Welcome {self.logged_user}! ProService v{CURRENT_VERSION} Ready.\n")
+        self.log(f"Welcome {self.logged_user}! Permanent License Active.\n")
 
         self.select_tab("ADB")
         threading.Thread(target=self.device_scanner_loop, daemon=True).start()
+
+    # ================= 3. ADMIN PANEL (ACCEPT / REJECT REQUESTS) =================
+    def open_admin_panel(self):
+        admin_win = ctk.CTkToplevel(self)
+        admin_win.title("Admin Approval Panel - User Requests")
+        admin_win.geometry("620x450")
+        admin_win.attributes("-topmost", True)
+
+        ctk.CTkLabel(admin_win, text="Pending Access Requests (Auto-Add Permanent)", font=ctk.CTkFont(size=16, weight="bold")).pack(pady=10)
+        
+        scroll_frame = ctk.CTkScrollableFrame(admin_win, width=580, height=340)
+        scroll_frame.pack(padx=15, pady=5, fill="both", expand=True)
+
+        def load_requests():
+            for w in scroll_frame.winfo_children():
+                w.destroy()
+            try:
+                reqs = requests.get(f"{FIREBASE_URL}/requests.json", timeout=8).json()
+                if not reqs:
+                    ctk.CTkLabel(scroll_frame, text="No pending user requests right now.", text_color="gray").pack(pady=20)
+                    return
+                for uname, info in reqs.items():
+                    card = ctk.CTkFrame(scroll_frame, fg_color="#1B2631")
+                    card.pack(fill="x", pady=5, padx=5)
+                    
+                    txt = f"User: {uname}  |  HWID: {info.get('hwid')}  |  Date: {info.get('date')}"
+                    ctk.CTkLabel(card, text=txt, font=ctk.CTkFont(size=12, weight="bold")).pack(side="left", padx=10, pady=10)
+                    
+                    ctk.CTkButton(card, text="Reject", width=65, height=28, fg_color="#C0392B", command=lambda u=uname: reject_user(u)).pack(side="right", padx=5)
+                    ctk.CTkButton(card, text="Accept", width=75, height=28, fg_color="#27AE60", command=lambda u=uname, i=info: accept_user(u, i)).pack(side="right", padx=5)
+            except Exception as e:
+                ctk.CTkLabel(scroll_frame, text=f"Error loading requests: {e}", text_color="red").pack(pady=20)
+
+        def accept_user(uname, info):
+            perm_data = {
+                "password": info.get("password"),
+                "hwid": info.get("hwid"),
+                "active": True,
+                "approved_on": datetime.now().strftime("%Y-%m-%d")
+            }
+            requests.put(f"{FIREBASE_URL}/users/{uname}.json", json=perm_data, timeout=8)
+            requests.delete(f"{FIREBASE_URL}/requests/{uname}.json", timeout=8)
+            self.log(f"[ADMIN] Approved {uname} permanently (HWID: {info.get('hwid')})\n")
+            load_requests()
+
+        def reject_user(uname):
+            requests.delete(f"{FIREBASE_URL}/requests/{uname}.json", timeout=8)
+            self.log(f"[ADMIN] Rejected request from {uname}\n")
+            load_requests()
+
+        ctk.CTkButton(admin_win, text="Refresh List", width=120, command=load_requests).pack(pady=8)
+        threading.Thread(target=load_requests, daemon=True).start()
 
     def read_full_phone_info(self):
         def task():
