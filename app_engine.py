@@ -18,8 +18,13 @@ CLOUD_VERSION_URL = f"https://{DOMAIN}/{GITHUB_USER}/{REPO_NAME}/main/version.js
 
 def get_base_path():
     if getattr(sys, 'frozen', False):
-        return os.path.dirname(sys.executable)
+        exe_dir = os.path.dirname(sys.executable)
+        internal_dir = os.path.join(exe_dir, "_internal")
+        if os.path.exists(os.path.join(internal_dir, "tools")):
+            return internal_dir
+        return exe_dir
     return os.path.dirname(os.path.abspath(__file__))
+
 
 BASE_DIR = get_base_path()
 ADB_PATH = os.path.join(BASE_DIR, "tools", "platform-tools", "adb.exe")
