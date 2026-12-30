@@ -10,7 +10,7 @@ import time
 import os
 import sys
 
-CURRENT_VERSION = "11.0"
+CURRENT_VERSION = "12.0"
 
 # Firebase Realtime Database URL
 FB_HOST = "proservicetool-default-rtdb" + ".firebaseio" + ".com"
@@ -28,73 +28,94 @@ MTK_CAB_URL = (
     "driver/drvs/2021/02/20410955_4518426f000018a8981131b467576e0470b150e5.cab"
 )
 
-# SUnlocker Logo Theme Colors
-BG_DARK = "#060B14"
-CARD_DARK = "#0D1626"
-SIDEBAR_DARK = "#09101D"
-CYAN_PRIMARY = "#0096C7"
-CYAN_HOVER = "#00B4D8"
-CYAN_GLOW = "#48CAE4"
-SILVER_TEXT = "#E2E8F0"
+# UnlockTool Inspired Dark Pro Theme
+BG_DARK = "#080C14"
+PANEL_DARK = "#0E1522"
+CARD_DARK = "#131C2E"
+HEADER_DARK = "#0B111D"
+ACCENT_BLUE = "#0088CC"
+ACCENT_HOVER = "#00A8E8"
+ACCENT_CYAN = "#38BDF8"
+ACCENT_ORANGE = "#E65100"
+ACCENT_RED = "#C62828"
+ACCENT_GREEN = "#2E7D32"
+TEXT_MAIN = "#F1F5F9"
+TEXT_MUTED = "#94A3B8"
 
-# Built-in Test Point & Boot Key Database
-TESTPOINT_DB = {
-    "Redmi Note 7 / 7S (Lavender) - Qualcomm 9008": (
-        "Chipset: Qualcomm Snapdragon 660\n"
-        "Mode: Qualcomm HS-USB QDLoader 9008 (EDL)\n"
-        "Steps:\n"
-        "1. Power off phone & disconnect battery flex.\n"
-        "2. Locate the 2 gold dots right next to the Battery Connector & Fingerprint flex.\n"
-        "3. Short both gold dots with tweezers and plug USB cable.\n"
-        "4. Check Status Bar for 'Qualcomm HS-USB QDLoader 9008'."
-    ),
-    "Redmi Note 8 / 8T (Ginkgo) - Qualcomm 9008": (
-        "Chipset: Qualcomm Snapdragon 665\n"
-        "Mode: Qualcomm HS-USB QDLoader 9008 (EDL)\n"
-        "Steps:\n"
-        "1. Disconnect battery connector.\n"
-        "2. Short the 2 test points located just above the battery connector on the mainboard.\n"
-        "3. Insert USB cable while holding tweezers."
-    ),
-    "Redmi 9 / Note 9 (Lancelot / Merlin) - MTK BROM": (
-        "Chipset: MediaTek Helio G80 / G85\n"
-        "Mode: MediaTek USB Port (BROM)\n"
-        "Steps:\n"
-        "1. No back cover opening required!\n"
-        "2. Power off phone completely.\n"
-        "3. Hold Volume Up + Volume Down together and insert USB cable.\n"
-        "4. Click 'MTK Read Info' or 'MTK Erase FRP' first, then connect."
-    ),
-    "Oppo / Realme (MTK Models - A12, A15, A5s, C11, C21)": (
-        "Chipset: MediaTek Helio P35 / G35\n"
-        "Mode: MediaTek BROM / Preloader\n"
-        "Steps:\n"
-        "1. Switch off phone completely (wait 10 seconds).\n"
-        "2. Start the operation in SUnlocker first.\n"
-        "3. Hold Volume Up + Volume Down and plug USB cable."
-    ),
-    "Vivo (MTK Models - Y12, Y15, Y17, Y19, Y20G, Y21)": (
-        "Chipset: MediaTek Helio P22 / P35 / G80\n"
-        "Mode: MediaTek BROM\n"
-        "Steps:\n"
-        "1. Power off phone completely.\n"
-        "2. Click 'Vivo MTK Erase FRP' or 'Format Userdata' in SUnlocker.\n"
-        "3. Hold Volume Up + Volume Down (or Vol Down only on newer security) and connect USB."
-    ),
-    "Vivo (Qualcomm Models - Y20, Y11, Y91, V15 Pro)": (
-        "Chipset: Qualcomm Snapdragon\n"
-        "Mode: Qualcomm 9008 (EDL)\n"
-        "Steps:\n"
-        "1. Open back panel and disconnect battery.\n"
-        "2. Short the 2 EDL points near the charging flex / battery connector.\n"
-        "3. Plug USB cable to detect Qualcomm 9008 COM port."
-    ),
-    "Huawei Y9 2019 / Y9a / Honor (Kirin / MTK)": (
-        "Chipset: Kirin 710 / MediaTek\n"
-        "Fastboot Mode: Hold Volume Down + Plug USB cable (while powered off).\n"
-        "Recovery / eRecovery: Hold Volume Up + Power button.\n"
-        "Huawei USB COM 1.0 (Test Point): Short TP point near shield to Ground (GND) and connect USB."
-    )
+# Brand-wise Model Database (UnlockTool Left Panel Style)
+BRAND_MODELS = {
+    "SAMSUNG": [
+        "Galaxy A10 / A10s (MTP / ADB)",
+        "Galaxy A12 / A13 / A14 (MTP / ADB)",
+        "Galaxy A20 / A20s / A21s (MTP / ADB)",
+        "Galaxy A30 / A30s / A31 / A32 (MTP)",
+        "Galaxy A50 / A51 / A52 (MTP / ADB)",
+        "Galaxy M11 / M12 / M21 / M31 (MTP)",
+        "All Samsung Android 10-14 (ADB Mode)",
+    ],
+    "XIAOMI": [
+        "Redmi Note 7 / 7S (Lavender) [EDL 9008]",
+        "Redmi Note 8 / 8T (Ginkgo) [EDL 9008]",
+        "Redmi Note 8 Pro (Begonia) [MTK BROM]",
+        "Redmi 9 / 9A / 9C (Lancelot/Dandelion) [MTK]",
+        "Redmi Note 9 / 9S / 9 Pro [MTK / EDL]",
+        "Redmi Note 10 / 10S / 10 Pro [MTK / EDL]",
+        "POCO X3 / X3 Pro / M3 [EDL 9008]",
+        "All Xiaomi Fastboot / Sideload Mode",
+    ],
+    "OPPO": [
+        "Oppo A12 / A15 / A15s [MTK BROM]",
+        "Oppo A16 / A16k / A17 [MTK BROM]",
+        "Oppo A5s / A7 / A3s [MTK / EDL]",
+        "Oppo A31 / A53 / A54 / A55 [MTK / EDL]",
+        "Oppo F9 / F11 / F11 Pro [MTK BROM]",
+        "Realme C11 / C12 / C15 / C21 [MTK BROM]",
+        "Realme 5 / 5i / 6 / 7 / 8 [MTK / EDL]",
+    ],
+    "VIVO": [
+        "Vivo Y11 / Y12 / Y12s / Y15 [MTK / EDL]",
+        "Vivo Y17 / Y19 / Y20 / Y20G [MTK / EDL]",
+        "Vivo Y21 / Y21s / Y33s [MTK BROM]",
+        "Vivo Y91 / Y91i / Y93 / Y95 [MTK / EDL]",
+        "Vivo V15 / V15 Pro / V17 / V19 [EDL / MTK]",
+    ],
+    "HUAWEI": [
+        "Huawei Y9 2019 (JKM-LX1) [Kirin / FB]",
+        "Huawei Y9 Prime 2019 [Kirin / FB]",
+        "Huawei Y6s / Y6p / Y7p [MTK / Kirin]",
+        "Huawei Nova 3i / Nova 5T [Fastboot]",
+        "Honor 8X / 9X / 10 Lite [Fastboot]",
+    ],
+    "MEDIATEK": [
+        "Universal MTK BROM Mode (Auto DA)",
+        "Universal MTK Preloader Mode",
+        "MTK Helio G35 / G80 / G85 / G90T",
+        "MTK Helio P22 / P35 / P60 / P70",
+        "MTK Dimensity 700 / 800 / 900",
+    ],
+    "QUALCOMM": [
+        "Qualcomm Snapdragon 660 / 665 [9008]",
+        "Qualcomm Snapdragon 625 / 636 [9008]",
+        "Qualcomm Snapdragon 710 / 720G / 730G",
+        "Qualcomm Snapdragon 845 / 855 / 860",
+        "Universal Qualcomm HS-USB QDLoader 9008",
+    ],
+    "RECOVERY": [
+        "SD Card / MicroSD (Raw Carving)",
+        "USB Flash Drive / Pendrive (Raw)",
+        "Android Internal Photos (DCIM ADB)",
+        "Android WhatsApp Media (ADB Pull)",
+        "MTK Userdata Partition Dump (.img)",
+    ],
+}
+
+TESTPOINT_GUIDES = {
+    "Redmi Note 7": "Short 2 gold dots near Battery & Fingerprint flex -> Connect USB for Qualcomm 9008.",
+    "Redmi Note 8": "Disconnect battery -> Short 2 test points above battery connector -> Plug USB.",
+    "Redmi 9": "Power off -> Hold Vol Up + Vol Down -> Plug USB for MTK BROM Mode (No disassembly).",
+    "Oppo": "Power off 10s -> Click operation first -> Hold Vol Up + Vol Down -> Insert USB.",
+    "Vivo": "MTK: Hold Vol Up+Down & connect USB | Qualcomm: Short 2 EDL dots near battery flex.",
+    "Huawei": "Fastboot: Hold Vol Down + Plug USB | TestPoint: Short TP dot to GND shield.",
 }
 
 def get_base_path():
@@ -142,7 +163,7 @@ ctk.set_default_color_theme("blue")
 class SUnlockerApp(ctk.CTk):
     def __init__(self):
         super().__init__()
-        self.title(f"SUnlocker v{CURRENT_VERSION} - Authentication")
+        self.title(f"SUnlocker v{CURRENT_VERSION} - Login")
         self.geometry("460x480")
         self.resizable(False, False)
         self.configure(fg_color=BG_DARK)
@@ -152,6 +173,8 @@ class SUnlockerApp(ctk.CTk):
         self.user_expiry = "Permanent"
         self.is_admin = False
         self.pc_hwid = get_hwid()
+        self.active_brand = "SAMSUNG"
+        self.selected_model = BRAND_MODELS["SAMSUNG"]
 
         icon_path = os.path.join(BASE_DIR, "app.ico")
         if os.path.exists(icon_path):
@@ -164,14 +187,14 @@ class SUnlockerApp(ctk.CTk):
 
     def build_auth_ui(self):
         self.auth_frame = ctk.CTkFrame(
-            self, fg_color=CARD_DARK, border_width=2, border_color=CYAN_PRIMARY, corner_radius=15
+            self, fg_color=PANEL_DARK, border_width=2, border_color=ACCENT_BLUE, corner_radius=12
         )
         self.auth_frame.pack(fill="both", expand=True, padx=20, pady=(20, 8))
 
         title_row = ctk.CTkFrame(self.auth_frame, fg_color="transparent")
         title_row.pack(pady=(15, 2))
         ctk.CTkLabel(
-            title_row, text="S", font=ctk.CTkFont(size=28, weight="bold"), text_color=CYAN_GLOW
+            title_row, text="S", font=ctk.CTkFont(size=28, weight="bold"), text_color=ACCENT_CYAN
         ).pack(side="left")
         ctk.CTkLabel(
             title_row, text="Unlocker", font=ctk.CTkFont(size=28, weight="bold"), text_color="white"
@@ -181,7 +204,7 @@ class SUnlockerApp(ctk.CTk):
             self.auth_frame,
             text=f"PC HWID: {self.pc_hwid}",
             font=ctk.CTkFont(size=11, weight="bold"),
-            text_color=CYAN_GLOW,
+            text_color=ACCENT_CYAN,
         ).pack(pady=(0, 8))
 
         self.tabview = ctk.CTkTabview(
@@ -189,9 +212,9 @@ class SUnlockerApp(ctk.CTk):
             width=390,
             height=275,
             fg_color=BG_DARK,
-            segmented_button_fg_color=SIDEBAR_DARK,
-            segmented_button_selected_color=CYAN_PRIMARY,
-            segmented_button_selected_hover_color=CYAN_HOVER,
+            segmented_button_fg_color=HEADER_DARK,
+            segmented_button_selected_color=ACCENT_BLUE,
+            segmented_button_selected_hover_color=ACCENT_HOVER,
         )
         self.tabview.pack(padx=12, pady=5)
         self.tabview.add("User Login")
@@ -199,12 +222,12 @@ class SUnlockerApp(ctk.CTk):
 
         login_tab = self.tabview.tab("User Login")
         self.login_user_entry = ctk.CTkEntry(
-            login_tab, placeholder_text="Enter Username", width=280, height=38, border_color=CYAN_PRIMARY
+            login_tab, placeholder_text="Enter Username", width=280, height=38, border_color=ACCENT_BLUE
         )
         self.login_user_entry.pack(pady=(20, 8))
 
         self.login_pass_entry = ctk.CTkEntry(
-            login_tab, placeholder_text="Enter Password", show="*", width=280, height=38, border_color=CYAN_PRIMARY
+            login_tab, placeholder_text="Enter Password", show="*", width=280, height=38, border_color=ACCENT_BLUE
         )
         self.login_pass_entry.pack(pady=8)
 
@@ -216,8 +239,8 @@ class SUnlockerApp(ctk.CTk):
             text="LOGIN TO SUNLOCKER",
             width=280,
             height=40,
-            fg_color=CYAN_PRIMARY,
-            hover_color=CYAN_HOVER,
+            fg_color=ACCENT_BLUE,
+            hover_color=ACCENT_HOVER,
             font=ctk.CTkFont(weight="bold"),
             command=self.start_login,
         )
@@ -229,19 +252,19 @@ class SUnlockerApp(ctk.CTk):
             placeholder_text="Create Username (e.g. ravi_mobile)",
             width=280,
             height=38,
-            border_color=CYAN_PRIMARY,
+            border_color=ACCENT_BLUE,
         )
         self.req_user_entry.pack(pady=(16, 8))
 
         self.req_pass_entry = ctk.CTkEntry(
-            req_tab, placeholder_text="Create Password", width=280, height=38, border_color=CYAN_PRIMARY
+            req_tab, placeholder_text="Create Password", width=280, height=38, border_color=ACCENT_BLUE
         )
         self.req_pass_entry.pack(pady=8)
 
         self.req_msg = ctk.CTkLabel(
             req_tab,
             text="Admin will set your license duration after approval.",
-            text_color="#94A3B8",
+            text_color=TEXT_MUTED,
             font=ctk.CTkFont(size=11),
         )
         self.req_msg.pack(pady=4)
@@ -252,14 +275,14 @@ class SUnlockerApp(ctk.CTk):
             width=280,
             height=40,
             fg_color="#0077B6",
-            hover_color=CYAN_HOVER,
+            hover_color=ACCENT_HOVER,
             font=ctk.CTkFont(weight="bold"),
             command=self.start_request,
         )
         self.req_btn.pack(pady=8)
 
         self.auth_footer = ctk.CTkLabel(
-            self, text="Developer by Sajith", font=ctk.CTkFont(size=12, weight="bold"), text_color=CYAN_GLOW
+            self, text="Developer by Sajith", font=ctk.CTkFont(size=12, weight="bold"), text_color=ACCENT_CYAN
         )
         self.auth_footer.pack(pady=(0, 8))
 
@@ -311,7 +334,7 @@ class SUnlockerApp(ctk.CTk):
             self.logged_user = "ADMIN"
             self.user_expiry = "Permanent"
             self.is_admin = True
-            self.launch_main_app()
+            self.launch_unlocktool_ui()
             return
 
         self.login_btn.configure(state="disabled", text="Verifying...")
@@ -344,7 +367,7 @@ class SUnlockerApp(ctk.CTk):
                 self.logged_user = uname
                 self.user_expiry = expiry if expiry else "Permanent"
                 self.is_admin = False
-                self.after(0, self.launch_main_app)
+                self.after(0, self.launch_unlocktool_ui)
                 return
 
             req_data = requests.get(f"{FIREBASE_URL}/requests/{uname}.json", timeout=8).json()
@@ -359,187 +382,572 @@ class SUnlockerApp(ctk.CTk):
         self.login_msg.configure(text=msg, text_color="#FF5252")
         self.login_btn.configure(state="normal", text="LOGIN TO SUNLOCKER")
 
-    def launch_main_app(self):
+    # ================= UNLOCKTOOL STYLE MAIN INTERFACE =================
+    def launch_unlocktool_ui(self):
         self.auth_frame.destroy()
         self.auth_footer.destroy()
-        self.title(f"SUnlocker v{CURRENT_VERSION} | User: {self.logged_user} | License: {self.user_expiry}")
-        self.geometry("1130x725")
+        self.title(
+            f"SUnlocker v{CURRENT_VERSION} Pro  |  User: {self.logged_user}  |  License: {self.user_expiry}"
+        )
+        self.geometry("1240x740")
         self.resizable(True, True)
 
-        self.footer_bar = ctk.CTkFrame(self, height=28, fg_color=SIDEBAR_DARK, corner_radius=0)
-        self.footer_bar.pack(side="bottom", fill="x")
-        ctk.CTkLabel(
-            self.footer_bar, text="Developer by Sajith", font=ctk.CTkFont(size=12, weight="bold"), text_color=CYAN_GLOW
-        ).pack(side="right", padx=20, pady=3)
-        ctk.CTkLabel(
-            self.footer_bar, text=f"SUnlocker Official v{CURRENT_VERSION}", font=ctk.CTkFont(size=11), text_color="#64748B"
-        ).pack(side="left", padx=20, pady=3)
+        # 1. TOP HEADER BAR (Brand Logo + Live USB Status + User Info)
+        self.top_header = ctk.CTkFrame(
+            self, height=44, fg_color=HEADER_DARK, corner_radius=0, border_width=1, border_color="#1E293B"
+        )
+        self.top_header.pack(side="top", fill="x")
 
-        self.sidebar = ctk.CTkFrame(self, width=220, fg_color=SIDEBAR_DARK, corner_radius=0)
-        self.sidebar.pack(side="left", fill="y")
-
-        brand_box = ctk.CTkFrame(self.sidebar, fg_color="transparent")
-        brand_box.pack(pady=(12, 2))
+        logo_box = ctk.CTkFrame(self.top_header, fg_color="transparent")
+        logo_box.pack(side="left", padx=15, pady=4)
         ctk.CTkLabel(
-            brand_box, text="S", font=ctk.CTkFont(size=24, weight="bold"), text_color=CYAN_GLOW
+            logo_box, text="S", font=ctk.CTkFont(size=22, weight="bold"), text_color=ACCENT_CYAN
         ).pack(side="left")
         ctk.CTkLabel(
-            brand_box, text="Unlocker", font=ctk.CTkFont(size=24, weight="bold"), text_color="white"
+            logo_box, text="Unlocker", font=ctk.CTkFont(size=22, weight="bold"), text_color="white"
         ).pack(side="left")
+        ctk.CTkLabel(
+            logo_box,
+            text=f" v{CURRENT_VERSION}",
+            font=ctk.CTkFont(size=12, weight="bold"),
+            text_color=ACCENT_ORANGE,
+        ).pack(side="left", pady=(4, 0))
+
+        self.status_label = ctk.CTkLabel(
+            self.top_header,
+            text="  Waiting for USB Device / COM Port...  ",
+            font=ctk.CTkFont(size=12, weight="bold"),
+            text_color="#FBBF24",
+            fg_color=CARD_DARK,
+            corner_radius=6,
+        )
+        self.status_label.pack(side="left", padx=25, pady=6, ipady=3)
 
         ctk.CTkLabel(
-            self.sidebar,
-            text=f"User: {self.logged_user}\nValid Till: {self.user_expiry}",
-            font=ctk.CTkFont(size=11, weight="bold"),
+            self.top_header,
+            text=f"User: {self.logged_user} ({self.user_expiry})",
+            font=ctk.CTkFont(size=12, weight="bold"),
             text_color="#2ECC71",
-        ).pack(pady=(0, 6))
+        ).pack(side="right", padx=15)
 
-        nav_items = [
-            ("ADB / App Manager", "ADB", CYAN_PRIMARY),
-            ("Samsung Pro", "Samsung", CYAN_PRIMARY),
-            ("Xiaomi / Redmi", "Xiaomi", CYAN_PRIMARY),
-            ("Oppo / Vivo / Huawei", "OVH", CYAN_PRIMARY),
-            ("MediaTek (MTK)", "MTK", CYAN_PRIMARY),
-            ("Qualcomm (EDL)", "Qualcomm", CYAN_PRIMARY),
-            ("Firmware Flasher", "Flasher", "#0077B6"),
-            ("Data Recovery (NEW)", "Recovery", "#27AE60"),
-            ("Test Point / Pinout", "TestPoint", "#0077B6"),
-            ("Drivers & Engine", "Drivers", "#0077B6"),
+        # 2. HORIZONTAL BRAND RIBBON TABS (UnlockTool Top Brand Bar)
+        self.brand_ribbon = ctk.CTkFrame(self, height=42, fg_color=PANEL_DARK, corner_radius=0)
+        self.brand_ribbon.pack(side="top", fill="x", pady=(1, 2))
+
+        self.brand_buttons = {}
+        brands = [
+            "SAMSUNG",
+            "XIAOMI",
+            "OPPO",
+            "VIVO",
+            "HUAWEI",
+            "MEDIATEK",
+            "QUALCOMM",
+            "RECOVERY",
+            "DRIVERS",
         ]
-        for label, tab_key, col in nav_items:
-            ctk.CTkButton(
-                self.sidebar,
-                text=label,
-                height=28,
-                fg_color=col,
-                hover_color=CYAN_HOVER,
-                command=lambda t=tab_key: self.select_tab(t),
-            ).pack(pady=2, padx=14, fill="x")
+        for b in brands:
+            btn = ctk.CTkButton(
+                self.brand_ribbon,
+                text=b,
+                width=102,
+                height=32,
+                corner_radius=4,
+                font=ctk.CTkFont(size=12, weight="bold"),
+                fg_color=CARD_DARK,
+                hover_color=ACCENT_HOVER,
+                command=lambda br=b: self.switch_brand(br),
+            )
+            btn.pack(side="left", padx=3, pady=5)
+            self.brand_buttons[b] = btn
 
         if self.is_admin:
             ctk.CTkButton(
-                self.sidebar,
-                text="ADMIN CONTROL PANEL",
-                height=28,
-                fg_color="#D90429",
-                hover_color="#EF233C",
-                font=ctk.CTkFont(weight="bold"),
+                self.brand_ribbon,
+                text="ADMIN",
+                width=85,
+                height=32,
+                corner_radius=4,
+                font=ctk.CTkFont(size=12, weight="bold"),
+                fg_color=ACCENT_RED,
+                hover_color="#E53935",
                 command=self.open_admin_panel,
-            ).pack(pady=(6, 2), padx=14, fill="x")
+            ).pack(side="right", padx=8, pady=5)
+
+        ctk.CTkButton(
+            self.brand_ribbon,
+            text="DevMgmt",
+            width=80,
+            height=32,
+            corner_radius=4,
+            font=ctk.CTkFont(size=11, weight="bold"),
+            fg_color="#1E293B",
+            command=self.open_devmgmt,
+        ).pack(side="right", padx=4, pady=5)
+
+        # 3. BOTTOM STATUS FOOTER
+        self.footer_bar = ctk.CTkFrame(self, height=26, fg_color=HEADER_DARK, corner_radius=0)
+        self.footer_bar.pack(side="bottom", fill="x")
+        ctk.CTkLabel(
+            self.footer_bar, text="Developer by Sajith", font=ctk.CTkFont(size=11, weight="bold"), text_color=ACCENT_CYAN
+        ).pack(side="right", padx=15, pady=2)
+        ctk.CTkLabel(
+            self.footer_bar,
+            text=f"HWID: {self.pc_hwid}  |  SUnlocker Cloud Server: Connected",
+            font=ctk.CTkFont(size=11),
+            text_color=TEXT_MUTED,
+        ).pack(side="left", padx=15, pady=2)
+
+        # 4. THREE-COLUMN WORKSPACE (Left Models | Center Operations | Right Console & Info)
+        self.workspace = ctk.CTkFrame(self, fg_color=BG_DARK)
+        self.workspace.pack(fill="both", expand=True, padx=6, pady=4)
+
+        # --- LEFT COLUMN: SEARCH & MODEL LIST ---
+        self.left_panel = ctk.CTkFrame(
+            self.workspace, width=265, fg_color=PANEL_DARK, border_width=1, border_color="#1E293B", corner_radius=6
+        )
+        self.left_panel.pack(side="left", fill="y", padx=(0, 5))
+        self.left_panel.pack_propagate(False)
 
         ctk.CTkLabel(
-            self.sidebar, text="Utilities & Reports", font=ctk.CTkFont(size=11, weight="bold"), text_color="#64748B"
-        ).pack(pady=(6, 2))
-        ctk.CTkButton(
-            self.sidebar, text="Device Manager", height=26, fg_color="#1E293B", hover_color="#334155", command=self.open_devmgmt
-        ).pack(pady=2, padx=14, fill="x")
-        ctk.CTkButton(
-            self.sidebar, text="Export Log Report", height=26, fg_color="#0077B6", hover_color=CYAN_HOVER, command=self.save_log
-        ).pack(pady=2, padx=14, fill="x")
-
-        self.main_frame = ctk.CTkFrame(self, fg_color=BG_DARK)
-        self.main_frame.pack(side="right", fill="both", expand=True, padx=10, pady=8)
-
-        self.status_bar = ctk.CTkFrame(
-            self.main_frame, height=40, fg_color=CARD_DARK, border_width=1, border_color=CYAN_PRIMARY
-        )
-        self.status_bar.pack(fill="x", padx=10, pady=(4, 5))
-
-        self.status_label = ctk.CTkLabel(
-            self.status_bar,
-            text="Scanning for USB Devices & COM Ports...",
-            font=ctk.CTkFont(size=13, weight="bold"),
-            text_color="#F39C12",
-        )
-        self.status_label.pack(side="left", padx=15, pady=7)
-
-        ctk.CTkLabel(
-            self.status_bar,
-            text="SUnlocker Cloud: Online",
+            self.left_panel,
+            text="SELECT MODEL / MODE",
             font=ctk.CTkFont(size=12, weight="bold"),
-            text_color=CYAN_GLOW,
-        ).pack(side="right", padx=15, pady=7)
+            text_color=ACCENT_CYAN,
+        ).pack(pady=(8, 4), padx=10, anchor="w")
 
-        self.middle_container = ctk.CTkFrame(self.main_frame, fg_color="transparent")
-        self.middle_container.pack(fill="x", padx=10, pady=4)
-
-        self.action_frame = ctk.CTkFrame(
-            self.middle_container, fg_color=CARD_DARK, border_width=1, border_color="#1E293B"
+        self.search_var = ctk.StringVar()
+        self.search_var.trace_add("write", lambda *args: self.populate_model_list())
+        self.search_entry = ctk.CTkEntry(
+            self.left_panel,
+            textvariable=self.search_var,
+            placeholder_text="Search model (e.g. Note 7)...",
+            height=30,
+            fg_color=BG_DARK,
+            border_color=ACCENT_BLUE,
         )
-        self.action_frame.pack(side="left", fill="both", expand=True, padx=(0, 8))
+        self.search_entry.pack(fill="x", padx=8, pady=(0, 6))
 
-        self.info_card = ctk.CTkFrame(
-            self.middle_container, width=285, fg_color=CARD_DARK, border_width=1, border_color=CYAN_PRIMARY
+        self.model_scroll = ctk.CTkScrollableFrame(self.left_panel, fg_color=BG_DARK, corner_radius=4)
+        self.model_scroll.pack(fill="both", expand=True, padx=8, pady=(0, 8))
+
+        # --- CENTER COLUMN: OPERATIONS & FUNCTIONS ---
+        self.center_panel = ctk.CTkFrame(
+            self.workspace, fg_color=PANEL_DARK, border_width=1, border_color="#1E293B", corner_radius=6
         )
-        self.info_card.pack(side="right", fill="y")
-        self.info_card.pack_propagate(False)
+        self.center_panel.pack(side="left", fill="both", expand=True, padx=(0, 5))
 
+        self.selected_model_banner = ctk.CTkLabel(
+            self.center_panel,
+            text="Selected: Samsung Galaxy A10 / A10s (MTP / ADB)",
+            font=ctk.CTkFont(size=12, weight="bold"),
+            text_color="white",
+            fg_color=CARD_DARK,
+            height=30,
+            corner_radius=4,
+        )
+        self.selected_model_banner.pack(fill="x", padx=8, pady=(8, 4))
+
+        self.center_ops_container = ctk.CTkScrollableFrame(self.center_panel, fg_color="transparent")
+        self.center_ops_container.pack(fill="both", expand=True, padx=6, pady=4)
+
+        # --- RIGHT COLUMN: DEVICE INFO + LIVE LOG CONSOLE ---
+        self.right_panel = ctk.CTkFrame(
+            self.workspace, width=410, fg_color=PANEL_DARK, border_width=1, border_color="#1E293B", corner_radius=6
+        )
+        self.right_panel.pack(side="right", fill="y")
+        self.right_panel.pack_propagate(False)
+
+        # Device Info Sub-Box
+        self.info_box = ctk.CTkFrame(
+            self.right_panel, fg_color=CARD_DARK, border_width=1, border_color=ACCENT_BLUE, corner_radius=6
+        )
+        self.info_box.pack(fill="x", padx=8, pady=(8, 6))
+
+        info_hdr = ctk.CTkFrame(self.info_box, fg_color="transparent")
+        info_hdr.pack(fill="x", padx=8, pady=(6, 2))
         ctk.CTkLabel(
-            self.info_card,
-            text="AUTO DEVICE INFO (ADB / FB)",
-            font=ctk.CTkFont(size=13, weight="bold"),
-            text_color=CYAN_GLOW,
-        ).pack(pady=(8, 4))
+            info_hdr, text="DEVICE INFORMATION", font=ctk.CTkFont(size=12, weight="bold"), text_color=ACCENT_CYAN
+        ).pack(side="left")
+        ctk.CTkButton(
+            info_hdr,
+            text="Read Info",
+            width=80,
+            height=24,
+            font=ctk.CTkFont(size=11, weight="bold"),
+            fg_color=ACCENT_BLUE,
+            hover_color=ACCENT_HOVER,
+            command=self.read_full_phone_info,
+        ).pack(side="right")
 
         self.info_labels = {}
         for field in ["Mode", "Product", "Bootloader", "Android/Anti", "Serial", "Battery"]:
-            row = ctk.CTkFrame(self.info_card, fg_color="transparent")
-            row.pack(fill="x", padx=12, pady=2)
+            row = ctk.CTkFrame(self.info_box, fg_color="transparent")
+            row.pack(fill="x", padx=10, pady=1)
             ctk.CTkLabel(
-                row,
-                text=f"{field}:",
-                font=ctk.CTkFont(size=11, weight="bold"),
-                text_color="#94A3B8",
-                width=85,
-                anchor="w",
+                row, text=f"{field}:", font=ctk.CTkFont(size=11, weight="bold"), text_color=TEXT_MUTED, width=85, anchor="w"
             ).pack(side="left")
             val_lbl = ctk.CTkLabel(row, text="---", font=ctk.CTkFont(size=11), text_color="white", anchor="w")
             val_lbl.pack(side="left", fill="x", expand=True)
             self.info_labels[field] = val_lbl
 
-        ctk.CTkButton(
-            self.info_card,
-            text="Read Phone Info (Auto Mode)",
-            height=30,
-            fg_color=CYAN_PRIMARY,
-            hover_color=CYAN_HOVER,
-            command=self.read_full_phone_info,
-        ).pack(pady=(8, 8), padx=15, fill="x")
-
-        self.progress = ctk.CTkProgressBar(self.main_frame, mode="indeterminate", height=8, progress_color=CYAN_GLOW)
-        self.progress.pack(fill="x", padx=10, pady=(4, 4))
+        # Progress Bar
+        self.progress = ctk.CTkProgressBar(self.right_panel, mode="indeterminate", height=7, progress_color=ACCENT_CYAN)
+        self.progress.pack(fill="x", padx=8, pady=4)
         self.progress.set(0)
 
-        self.log_header = ctk.CTkFrame(self.main_frame, fg_color="transparent")
-        self.log_header.pack(fill="x", padx=10, pady=(2, 0))
+        # Console Toolbar
+        log_bar = ctk.CTkFrame(self.right_panel, fg_color="transparent")
+        log_bar.pack(fill="x", padx=8, pady=(2, 2))
         ctk.CTkLabel(
-            self.log_header,
-            text="Operation Console & Recovery Monitor:",
-            font=ctk.CTkFont(weight="bold"),
-            text_color=SILVER_TEXT,
+            log_bar, text="OPERATION LOG", font=ctk.CTkFont(size=11, weight="bold"), text_color=TEXT_MUTED
         ).pack(side="left")
 
         ctk.CTkButton(
-            self.log_header, text="Clear Log", width=80, height=26, fg_color="#334155", command=self.clear_log
-        ).pack(side="right", padx=(5, 0))
+            log_bar, text="Save", width=52, height=22, font=ctk.CTkFont(size=11), fg_color="#1E293B", command=self.save_log
+        ).pack(side="right", padx=(3, 0))
         ctk.CTkButton(
-            self.log_header,
-            text="STOP PROCESS",
-            width=110,
-            height=26,
-            fg_color="#D90429",
-            hover_color="#EF233C",
+            log_bar, text="Clear", width=52, height=22, font=ctk.CTkFont(size=11), fg_color="#1E293B", command=self.clear_log
+        ).pack(side="right", padx=(3, 0))
+        ctk.CTkButton(
+            log_bar,
+            text="STOP",
+            width=60,
+            height=22,
+            font=ctk.CTkFont(size=11, weight="bold"),
+            fg_color=ACCENT_RED,
             command=self.stop_process,
         ).pack(side="right")
 
         self.log_box = ctk.CTkTextbox(
-            self.main_frame, fg_color=CARD_DARK, border_width=1, border_color="#1E293B", text_color=SILVER_TEXT
+            self.right_panel,
+            fg_color=BG_DARK,
+            border_width=1,
+            border_color="#1E293B",
+            text_color="#E2E8F0",
+            font=ctk.CTkFont(family="Consolas", size=11),
         )
-        self.log_box.pack(fill="both", expand=True, padx=10, pady=(4, 4))
-        self.log(f"Welcome to SUnlocker v{CURRENT_VERSION} | User: {self.logged_user} | Valid Till: {self.user_expiry}\n")
+        self.log_box.pack(fill="both", expand=True, padx=8, pady=(2, 8))
+        self.log(f"SUnlocker v{CURRENT_VERSION} Pro Initialized.\nUser: {self.logged_user} | License: {self.user_expiry}\n")
 
-        self.select_tab("ADB")
+        self.switch_brand("SAMSUNG")
         threading.Thread(target=self.device_scanner_loop, daemon=True).start()
+
+    # ---------------- BRAND & MODEL SELECTION ----------------
+    def switch_brand(self, brand):
+        self.active_brand = brand
+        for b_name, btn in self.brand_buttons.items():
+            if b_name == brand:
+                btn.configure(fg_color=ACCENT_BLUE)
+            else:
+                btn.configure(fg_color=CARD_DARK)
+
+        self.search_var.set("")
+        self.populate_model_list()
+        models = BRAND_MODELS.get(brand, [f"{brand} Default Mode"])
+        self.on_model_click(models)
+        self.build_center_functions(brand)
+
+    def populate_model_list(self):
+        for w in self.model_scroll.winfo_children():
+            w.destroy()
+
+        query = self.search_var.get().strip().lower()
+        models = BRAND_MODELS.get(self.active_brand, [f"{self.active_brand} Standard Mode"])
+
+        for m in models:
+            if query and query not in m.lower():
+                continue
+            ctk.CTkButton(
+                self.model_scroll,
+                text=m,
+                anchor="w",
+                height=28,
+                font=ctk.CTkFont(size=11),
+                fg_color=CARD_DARK,
+                hover_color=ACCENT_BLUE,
+                command=lambda mod=m: self.on_model_click(mod),
+            ).pack(fill="x", pady=2, padx=2)
+
+    def on_model_click(self, model_name):
+        self.selected_model = model_name
+        self.selected_model_banner.configure(text=f"Target: {model_name}")
+        for key, guide in TESTPOINT_GUIDES.items():
+            if key.lower() in model_name.lower():
+                self.log(f"\n[Model Guide - {model_name}]\n  -> {guide}\n")
+                break
+
+    def add_section_card(self, title, buttons_list):
+        card = ctk.CTkFrame(
+            self.center_ops_container, fg_color=CARD_DARK, border_width=1, border_color="#1E293B", corner_radius=6
+        )
+        card.pack(fill="x", pady=5, padx=2)
+
+        ctk.CTkLabel(
+            card, text=title, font=ctk.CTkFont(size=12, weight="bold"), text_color=ACCENT_CYAN
+        ).pack(anchor="w", padx=10, pady=(6, 4))
+
+        grid_frame = ctk.CTkFrame(card, fg_color="transparent")
+        grid_frame.pack(fill="x", padx=6, pady=(0, 8))
+
+        for idx, (btn_text, btn_color, btn_cmd) in enumerate(buttons_list):
+            r = idx // 2
+            c = idx % 2
+            grid_frame.columnconfigure(c, weight=1)
+            ctk.CTkButton(
+                grid_frame,
+                text=btn_text,
+                height=34,
+                corner_radius=5,
+                font=ctk.CTkFont(size=12, weight="bold"),
+                fg_color=btn_color,
+                hover_color=ACCENT_HOVER,
+                command=btn_cmd,
+            ).grid(row=r, column=c, padx=5, pady=4, sticky="ew")
+
+    def build_center_functions(self, brand):
+        for w in self.center_ops_container.winfo_children():
+            w.destroy()
+
+        if brand == "SAMSUNG":
+            self.add_section_card(
+                "SECURITY & FRP OPERATIONS",
+                [
+                    (
+                        "[ADB] Erase FRP (New Security)",
+                        ACCENT_ORANGE,
+                        lambda: self.run_cmd(
+                            [ADB_PATH, "shell", "settings", "put", "secure", "user_setup_complete", "1"]
+                        ),
+                    ),
+                    (
+                        "[ADB] Open Settings Menu",
+                        ACCENT_BLUE,
+                        lambda: self.run_cmd([ADB_PATH, "shell", "am", "start", "-a", "android.settings.SETTINGS"]),
+                    ),
+                    (
+                        "[ADB] Factory Reset Device",
+                        ACCENT_RED,
+                        lambda: self.run_cmd(
+                            [ADB_PATH, "shell", "am", "broadcast", "-a", "android.intent.action.MASTER_CLEAR"]
+                        ),
+                    ),
+                    (
+                        "[ADB] Read CSC & Carrier Code",
+                        "#1E293B",
+                        lambda: self.run_cmd([ADB_PATH, "shell", "getprop", "ro.csc.sales_code"]),
+                    ),
+                ],
+            )
+            self.add_section_card(
+                "REBOOT & UTILITY",
+                [
+                    ("[ADB] Reboot Download Mode", ACCENT_BLUE, lambda: self.run_cmd([ADB_PATH, "reboot", "download"])),
+                    ("[ADB] Reboot Recovery Mode", "#1E293B", lambda: self.run_cmd([ADB_PATH, "reboot", "recovery"])),
+                    ("[ADB] Install APK Package", ACCENT_GREEN, self.install_apk),
+                    ("[ADB] Reboot Normal System", "#1E293B", lambda: self.run_cmd([ADB_PATH, "reboot"])),
+                ],
+            )
+
+        elif brand == "XIAOMI":
+            self.add_section_card(
+                "SECURITY / MI CLOUD / FRP",
+                [
+                    (
+                        "[ADB] Disable Mi Cloud Service",
+                        ACCENT_RED,
+                        lambda: self.run_cmd(
+                            [ADB_PATH, "shell", "pm", "disable-user", "--user", "0", "com.xiaomi.finddevice"]
+                        ),
+                    ),
+                    (
+                        "[EDL] Erase FRP (Qualcomm 9008)",
+                        ACCENT_ORANGE,
+                        lambda: self.run_cmd(["python", EDL_PATH, "e", "frp"]),
+                    ),
+                    (
+                        "[MTK] Erase FRP (BROM Mode)",
+                        ACCENT_ORANGE,
+                        lambda: self.run_cmd(["python", MTK_PATH, "e", "frp"]),
+                    ),
+                    (
+                        "[MTK] Format Userdata (Screen Lock)",
+                        ACCENT_RED,
+                        lambda: self.run_cmd(["python", MTK_PATH, "e", "userdata"]),
+                    ),
+                ],
+            )
+            self.add_section_card(
+                "FASTBOOT & FIRMWARE FLASHER",
+                [
+                    ("[FB] Read Full Device Info", ACCENT_BLUE, lambda: self.run_cmd([FASTBOOT_PATH, "getvar", "all"])),
+                    ("[FB] Check Anti-Rollback", "#1E293B", lambda: self.run_cmd([FASTBOOT_PATH, "getvar", "anti"])),
+                    ("[FB] Reboot to EDL (9008)", ACCENT_ORANGE, lambda: self.run_cmd([FASTBOOT_PATH, "oem", "edl"])),
+                    ("[FB] Flash Fastboot ROM (.bat)", ACCENT_GREEN, self.flash_fastboot_bat),
+                    ("[FB] Flash Single Partition (.img)", ACCENT_BLUE, self.flash_single_partition),
+                    ("[FB] Exit Fastboot / Reboot", "#1E293B", lambda: self.run_cmd([FASTBOOT_PATH, "reboot"])),
+                ],
+            )
+
+        elif brand in ("OPPO", "VIVO"):
+            self.add_section_card(
+                f"{brand} / REALME UNLOCK & FRP",
+                [
+                    (
+                        f"[{brand} MTK] Erase FRP Lock",
+                        ACCENT_ORANGE,
+                        lambda: self.run_cmd(["python", MTK_PATH, "e", "frp"]),
+                    ),
+                    (
+                        f"[{brand} MTK] Safe Format (Keep Data)",
+                        ACCENT_BLUE,
+                        lambda: self.run_cmd(["python", MTK_PATH, "e", "misc,para"]),
+                    ),
+                    (
+                        f"[{brand} MTK] Factory Reset (Userdata)",
+                        ACCENT_RED,
+                        lambda: self.run_cmd(["python", MTK_PATH, "e", "userdata"]),
+                    ),
+                    (
+                        f"[{brand} EDL] Format Data (Qualcomm)",
+                        ACCENT_RED,
+                        lambda: self.run_cmd(["python", EDL_PATH, "e", "userdata"]),
+                    ),
+                ],
+            )
+            self.add_section_card(
+                "BOOTLOADER & PARTITION TOOLS",
+                [
+                    ("[MTK] Read Partition Table (GPT)", "#1E293B", lambda: self.run_cmd(["python", MTK_PATH, "printgpt"])),
+                    (
+                        "[MTK] Unlock Bootloader",
+                        ACCENT_BLUE,
+                        lambda: self.run_cmd(["python", MTK_PATH, "da", "seccfg", "unlock"]),
+                    ),
+                    ("[EDL] Erase FRP (Qualcomm 9008)", ACCENT_ORANGE, lambda: self.run_cmd(["python", EDL_PATH, "e", "frp"])),
+                    ("[Pinout] Open Test Point Folder", ACCENT_GREEN, self.open_pinouts_folder),
+                ],
+            )
+
+        elif brand == "HUAWEI":
+            self.add_section_card(
+                "HUAWEI / HONOR FASTBOOT & SERVICE",
+                [
+                    (
+                        "[FB] Read Build & Firmware Info",
+                        ACCENT_BLUE,
+                        lambda: self.run_cmd([FASTBOOT_PATH, "oem", "get-build-number"]),
+                    ),
+                    (
+                        "[FB] Check Bootloader Lock State",
+                        "#1E293B",
+                        lambda: self.run_cmd([FASTBOOT_PATH, "oem", "device-info"]),
+                    ),
+                    ("[FB] Erase Cache Partition", ACCENT_ORANGE, lambda: self.run_cmd([FASTBOOT_PATH, "erase", "cache"])),
+                    ("[FB] Reboot System Normal", ACCENT_GREEN, lambda: self.run_cmd([FASTBOOT_PATH, "reboot"])),
+                ],
+            )
+
+        elif brand == "MEDIATEK":
+            self.add_section_card(
+                "MEDIATEK BROM UNIVERSAL FUNCTIONS",
+                [
+                    ("[MTK] Read Device & GPT Info", ACCENT_BLUE, lambda: self.run_cmd(["python", MTK_PATH, "printgpt"])),
+                    ("[MTK] Erase FRP Partition", ACCENT_ORANGE, lambda: self.run_cmd(["python", MTK_PATH, "e", "frp"])),
+                    ("[MTK] Format Userdata", ACCENT_RED, lambda: self.run_cmd(["python", MTK_PATH, "e", "userdata"])),
+                    (
+                        "[MTK] Unlock Bootloader",
+                        ACCENT_BLUE,
+                        lambda: self.run_cmd(["python", MTK_PATH, "da", "seccfg", "unlock"]),
+                    ),
+                    (
+                        "[MTK] Relock Bootloader",
+                        "#1E293B",
+                        lambda: self.run_cmd(["python", MTK_PATH, "da", "seccfg", "lock"]),
+                    ),
+                    ("[MTK] Dump Userdata (.img)", ACCENT_GREEN, lambda: self.dump_userdata_partition("MTK")),
+                ],
+            )
+
+        elif brand == "QUALCOMM":
+            self.add_section_card(
+                "QUALCOMM EDL (9008) FUNCTIONS",
+                [
+                    ("[EDL] Read Partition Table (GPT)", ACCENT_BLUE, lambda: self.run_cmd(["python", EDL_PATH, "printgpt"])),
+                    ("[EDL] Erase FRP Partition", ACCENT_ORANGE, lambda: self.run_cmd(["python", EDL_PATH, "e", "frp"])),
+                    ("[EDL] Format Userdata", ACCENT_RED, lambda: self.run_cmd(["python", EDL_PATH, "e", "userdata"])),
+                    ("[EDL] Flash XML Firmware", ACCENT_GREEN, self.flash_edl_xml),
+                    ("[EDL] Dump Userdata (.img)", "#1E293B", lambda: self.dump_userdata_partition("EDL")),
+                    ("[EDL] Reset / Reboot Phone", ACCENT_BLUE, lambda: self.run_cmd(["python", EDL_PATH, "reset"])),
+                ],
+            )
+
+        elif brand == "RECOVERY":
+            drives = self.get_removable_drives()
+            drive_box = ctk.CTkFrame(
+                self.center_ops_container, fg_color=CARD_DARK, border_width=1, border_color="#1E293B", corner_radius=6
+            )
+            drive_box.pack(fill="x", pady=5, padx=2)
+            ctk.CTkLabel(
+                drive_box,
+                text="SD CARD / USB PENDRIVE RAW RECOVERY (JPG / PNG / PDF)",
+                font=ctk.CTkFont(size=12, weight="bold"),
+                text_color=ACCENT_CYAN,
+            ).pack(anchor="w", padx=10, pady=(6, 4))
+
+            row_f = ctk.CTkFrame(drive_box, fg_color="transparent")
+            row_f.pack(fill="x", padx=10, pady=(0, 8))
+            drive_menu = ctk.CTkOptionMenu(row_f, values=drives, width=140, height=32, fg_color=ACCENT_BLUE)
+            drive_menu.pack(side="left", padx=(0, 8))
+            ctk.CTkButton(
+                row_f,
+                text="Start Deep Scan",
+                height=32,
+                fg_color=ACCENT_GREEN,
+                command=lambda: self.start_raw_drive_recovery(drive_menu.get()),
+            ).pack(side="left", padx=4)
+            ctk.CTkButton(
+                row_f,
+                text="Open Recovered Folder",
+                height=32,
+                fg_color=ACCENT_BLUE,
+                command=self.open_recovery_folder,
+            ).pack(side="left", padx=4)
+
+            self.add_section_card(
+                "ANDROID PHONE DATA EXTRACTION",
+                [
+                    ("[ADB] Pull Camera Photos (DCIM)", ACCENT_BLUE, lambda: self.adb_pull_media("DCIM_Photos")),
+                    ("[ADB] Pull WhatsApp (Android 11+)", ACCENT_BLUE, lambda: self.adb_pull_media("WhatsApp_New")),
+                    ("[ADB] Pull WhatsApp (Old Android)", "#1E293B", lambda: self.adb_pull_media("WhatsApp_Legacy")),
+                    ("[MTK] Dump Full Userdata (.img)", ACCENT_ORANGE, lambda: self.dump_userdata_partition("MTK")),
+                ],
+            )
+
+        elif brand == "DRIVERS":
+            self.add_section_card(
+                "ENGINE DIAGNOSTICS & CLOUD DRIVER INSTALLER",
+                [
+                    ("Check All Engines Status", ACCENT_GREEN, self.check_engine_status),
+                    ("List Active COM Ports", ACCENT_BLUE, self.list_com_ports),
+                    (
+                        "Install Qualcomm 9008 Driver",
+                        ACCENT_ORANGE,
+                        lambda: self.download_and_install_driver(
+                            QUALCOMM_URL, "qualcomm_9008_driver_x64.exe", "Qualcomm 9008 Driver"
+                        ),
+                    ),
+                    ("Install MTK VCOM Driver", ACCENT_ORANGE, self.install_mtk_cab_driver),
+                    (
+                        "Install UsbDk (x64) Driver",
+                        ACCENT_ORANGE,
+                        lambda: self.download_and_install_driver(
+                            USBDK_URL, "UsbDk_1.0.22_x64.msi", "UsbDk x64 Driver"
+                        ),
+                    ),
+                    ("Open Local Drivers Folder", "#1E293B", self.open_drivers_folder),
+                ],
+            )
 
     # ---------------- DATA RECOVERY ENGINE ----------------
     def get_removable_drives(self):
@@ -577,7 +985,7 @@ class SUnlockerApp(ctk.CTk):
 
         try:
             with open(raw_device, "rb") as disk:
-                block_size = 1024 * 1024  # 1 MB chunks
+                block_size = 1024 * 1024
                 buffer = b""
                 scanned_mb = 0
                 recovered_count = 0
@@ -589,7 +997,6 @@ class SUnlockerApp(ctk.CTk):
                     buffer += chunk
                     scanned_mb += 1
 
-                    # JPEG Carving (FF D8 FF ... FF D9)
                     while True:
                         jpg_start = buffer.find(b"\xff\xd8\xff")
                         if jpg_start == -1:
@@ -609,7 +1016,6 @@ class SUnlockerApp(ctk.CTk):
                                 buffer = buffer[jpg_start + 3 :]
                             break
 
-                    # PNG Carving
                     while True:
                         png_start = buffer.find(b"\x89PNG\r\n\x1a\n")
                         if png_start == -1:
@@ -629,7 +1035,6 @@ class SUnlockerApp(ctk.CTk):
                                 buffer = buffer[png_start + 8 :]
                             break
 
-                    # PDF Carving
                     while True:
                         pdf_start = buffer.find(b"%PDF-")
                         if pdf_start == -1:
@@ -653,15 +1058,14 @@ class SUnlockerApp(ctk.CTk):
                         buffer = buffer[-1024:]
 
                     if scanned_mb % 250 == 0:
-                        self.log(f"  ... Scanned {scanned_mb} MB | Recovered {recovered_count} files so far ...\n")
+                        self.log(f"  ... Scanned {scanned_mb} MB | Recovered {recovered_count} files ...\n")
 
             self.log(f"\n> Deep Scan Finished! Total Files Recovered: {recovered_count}\n")
             os.startfile(out_dir)
 
         except PermissionError:
             self.log(
-                "\n[!] ACCESS DENIED: Windows blocked raw drive reading.\n"
-                "    -> Right-click SUnlocker.exe and select 'Run as administrator', then try again.\n"
+                "\n[!] ACCESS DENIED: Run SUnlocker.exe as Administrator for Raw Drive Access.\n"
             )
         except Exception as e:
             self.log(f"\n[!] Recovery Error: {e}\n")
@@ -681,7 +1085,7 @@ class SUnlockerApp(ctk.CTk):
         else:
             remote_path = "/sdcard/Android/media/com.whatsapp/WhatsApp/Media"
 
-        self.log(f"\n> Extracting {media_type} from Phone to: {dest_dir}\n")
+        self.log(f"\n> Extracting {media_type} to: {dest_dir}\n")
         self.run_cmd([ADB_PATH, "pull", remote_path, dest_dir])
 
     def dump_userdata_partition(self, mode):
@@ -689,8 +1093,7 @@ class SUnlockerApp(ctk.CTk):
         out_img = os.path.join(RECOVERY_DIR, f"userdata_dump_{datetime.now().strftime('%Y%m%d_%H%M%S')}.img")
         if messagebox.askyesno(
             "Confirm Partition Dump",
-            f"Extract full Userdata partition in {mode} mode?\n\n"
-            "Note: This can take 10-30 minutes depending on storage size (64GB/128GB).",
+            f"Extract full Userdata partition in {mode} mode?\n\nThis may take 10-30 minutes.",
         ):
             if mode == "MTK":
                 self.run_cmd(["python", MTK_PATH, "r", "userdata", out_img])
@@ -701,12 +1104,11 @@ class SUnlockerApp(ctk.CTk):
         os.makedirs(RECOVERY_DIR, exist_ok=True)
         os.startfile(RECOVERY_DIR)
 
-    # ------------------------------------------------------
-
+    # ---------------- DEVICE INFO & FLASHER ----------------
     def read_full_phone_info(self):
         def task():
             self.progress.start()
-            self.log("\n> Auto-Detecting Device Mode (ADB / Fastboot)...\n")
+            self.log("\n> Reading Connected Device Information...\n")
 
             try:
                 adb_check = subprocess.check_output(
@@ -749,7 +1151,7 @@ class SUnlockerApp(ctk.CTk):
                     self.after(0, lambda: self.info_labels["Android/Anti"].configure(text=f"Android {android}"))
                     self.after(0, lambda: self.info_labels["Serial"].configure(text=serial_no))
                     self.after(0, lambda: self.info_labels["Battery"].configure(text=bat_level))
-                    self.log(f"  [ADB] Device: {brand} {model} | Android {android} | Battery: {bat_level}\n> Info Read Complete.\n")
+                    self.log(f"  [ADB] {brand} {model} | Android {android} | Bat: {bat_level}\n")
                     self.progress.stop()
                     self.progress.set(0)
                     return
@@ -762,7 +1164,7 @@ class SUnlockerApp(ctk.CTk):
                 ).strip()
                 if fb_check:
                     fb_serial = fb_check.split()
-                    self.after(0, lambda: self.info_labels["Mode"].configure(text="Fastboot (Locked)"))
+                    self.after(0, lambda: self.info_labels["Mode"].configure(text="Fastboot Mode"))
                     self.after(0, lambda: self.info_labels["Serial"].configure(text=fb_serial))
 
                     def get_fb_var(var_name):
@@ -785,23 +1187,16 @@ class SUnlockerApp(ctk.CTk):
                     bl_status = "UNLOCKED" if unlocked.lower() == "yes" else ("LOCKED" if unlocked.lower() == "no" else unlocked)
                     self.after(0, lambda: self.info_labels["Product"].configure(text=prod))
                     self.after(0, lambda: self.info_labels["Bootloader"].configure(text=bl_status))
-                    self.after(0, lambda: self.info_labels["Android/Anti"].configure(text=f"Anti-Rollback: {anti}"))
-                    self.after(0, lambda: self.info_labels["Battery"].configure(text="Fastboot Mode"))
-
-                    self.log(
-                        f"  [FASTBOOT] Product: {prod} | Bootloader: {bl_status} | Anti: {anti} | Serial: {fb_serial}\n"
-                        "> Fastboot Info Read Complete.\n"
-                    )
+                    self.after(0, lambda: self.info_labels["Android/Anti"].configure(text=f"Anti: {anti}"))
+                    self.after(0, lambda: self.info_labels["Battery"].configure(text="Fastboot"))
+                    self.log(f"  [FASTBOOT] Product: {prod} | BL: {bl_status} | Anti: {anti}\n")
                     self.progress.stop()
                     self.progress.set(0)
                     return
             except Exception:
                 pass
 
-            self.log(
-                "[!] No ADB or Fastboot device detected!\n"
-                "    -> Check 'Test Point / Pinout' tab for EDL / BROM / Fastboot key combinations.\n"
-            )
+            self.log("[!] No ADB or Fastboot device detected!\n")
             self.progress.stop()
             self.progress.set(0)
 
@@ -814,8 +1209,7 @@ class SUnlockerApp(ctk.CTk):
         if not bat_file:
             return
         if not messagebox.askyesno(
-            "Confirm Firmware Flash",
-            f"Are you sure you want to flash:\n{os.path.basename(bat_file)}?\n\nEnsure phone is in Fastboot Mode and battery > 50%.",
+            "Confirm Firmware Flash", f"Flash {os.path.basename(bat_file)}?\nEnsure phone is in Fastboot Mode."
         ):
             return
         fw_dir = os.path.dirname(bat_file)
@@ -824,7 +1218,7 @@ class SUnlockerApp(ctk.CTk):
 
         def task():
             self.progress.start()
-            self.log(f"\n> Starting Fastboot Firmware Flash: {os.path.basename(bat_file)}...\n")
+            self.log(f"\n> Flashing: {os.path.basename(bat_file)}...\n")
             try:
                 self.current_process = subprocess.Popen(
                     ["cmd.exe", "/c", bat_file],
@@ -838,7 +1232,7 @@ class SUnlockerApp(ctk.CTk):
                 for line in self.current_process.stdout:
                     self.log(line)
                 self.current_process.wait()
-                self.log("> Fastboot Firmware Flash Completed!\n")
+                self.log("> Fastboot Flash Completed!\n")
             except Exception as e:
                 self.log(f"[!] Flash Error: {e}\n")
             finally:
@@ -849,7 +1243,7 @@ class SUnlockerApp(ctk.CTk):
 
     def flash_single_partition(self):
         part_name = ctk.CTkInputDialog(
-            text="Enter Partition Name (e.g. boot, recovery, vbmeta, system):", title="Single Partition Flash"
+            text="Enter Partition Name (e.g. boot, recovery, vbmeta):", title="Single Partition Flash"
         ).get_input()
         if not part_name:
             return
@@ -861,26 +1255,25 @@ class SUnlockerApp(ctk.CTk):
             self.run_cmd([FASTBOOT_PATH, "flash", part_name.strip().lower(), img_file])
 
     def flash_edl_xml(self):
-        raw_xml = filedialog.askopenfilename(title="Select rawprogram0.xml", filetypes=[("XML Files", "*.xml")])
+              raw_xml = filedialog.askopenfilename(
+            title="Select rawprogram0.xml", filetypes=[("XML Files", "*.xml")]
+        )
         if not raw_xml:
             return
-        patch_xml = filedialog.askopenfilename(title="Select patch0.xml", filetypes=[("XML Files", "*.xml")])
+        patch_xml = filedialog.askopenfilename(
+            title="Select patch0.xml", filetypes=[("XML Files", "*.xml")]
+        )
         if not patch_xml:
             return
         fw_images_dir = os.path.dirname(raw_xml)
-        if messagebox.askyesno(
-            "Confirm EDL Flash", "Connect phone in Qualcomm 9008 (EDL) Mode.\nStart XML Firmware Flash?"
-        ):
+        if messagebox.askyesno("Confirm EDL Flash", "Connect phone in Qualcomm 9008 Mode.\nStart XML Flash?"):
             self.run_cmd(["python", EDL_PATH, "qfil", raw_xml, patch_xml, fw_images_dir])
-
-    def show_testpoint_info(self, model_key):
-        info = TESTPOINT_DB.get(model_key, "No details found.")
-        self.log(f"\n================ {model_key} ================\n{info}\n==========================================================\n")
 
     def open_pinouts_folder(self):
         os.makedirs(PINOUTS_DIR, exist_ok=True)
         os.startfile(PINOUTS_DIR)
 
+    # ---------------- DRIVERS & ADMIN ----------------
     def download_and_install_driver(self, url, filename, label_name):
         def task():
             os.makedirs(DRIVERS_DIR, exist_ok=True)
@@ -888,7 +1281,7 @@ class SUnlockerApp(ctk.CTk):
 
             if not os.path.exists(dest_path):
                 self.progress.start()
-                self.log(f"\n> Downloading {label_name} from Cloud...\n")
+                self.log(f"\n> Downloading {label_name}...\n")
                 try:
                     res = requests.get(url, stream=True, timeout=40)
                     res.raise_for_status()
@@ -898,7 +1291,7 @@ class SUnlockerApp(ctk.CTk):
                                 f.write(chunk)
                     self.log(f"  [OK] Downloaded: {filename}\n")
                 except Exception as e:
-                    self.log(f"  [!] Cloud Download Failed: {e}\n")
+                    self.log(f"  [!] Download Failed: {e}\n")
                     self.progress.stop()
                     self.progress.set(0)
                     return
@@ -906,11 +1299,11 @@ class SUnlockerApp(ctk.CTk):
                     self.progress.stop()
                     self.progress.set(0)
 
-            self.log(f"> Launching {label_name} Installer...\n")
+            self.log(f"> Launching {label_name}...\n")
             try:
                 os.startfile(dest_path)
             except Exception as e:
-                self.log(f"  [!] Error opening installer: {e}\n")
+                self.log(f"  [!] Error: {e}\n")
 
         threading.Thread(target=task, daemon=True).start()
 
@@ -923,7 +1316,7 @@ class SUnlockerApp(ctk.CTk):
 
             self.progress.start()
             if not os.path.exists(cab_path):
-                self.log("\n> Downloading Official MediaTek VCOM Driver from Microsoft Catalog...\n")
+                self.log("\n> Downloading MediaTek VCOM Driver...\n")
                 try:
                     res = requests.get(MTK_CAB_URL, stream=True, timeout=40)
                     res.raise_for_status()
@@ -931,14 +1324,13 @@ class SUnlockerApp(ctk.CTk):
                         for chunk in res.iter_content(chunk_size=8192):
                             if chunk:
                                 f.write(chunk)
-                    self.log("  [OK] Downloaded MTK VCOM Package.\n")
                 except Exception as e:
                     self.log(f"  [!] Download Failed: {e}\n")
                     self.progress.stop()
                     self.progress.set(0)
                     return
 
-            self.log("> Extracting & Installing MediaTek VCOM Driver into Windows...\n")
+            self.log("> Installing MTK VCOM Driver...\n")
             try:
                 subprocess.run(["expand", cab_path, "-F:*", extract_dir], creationflags=subprocess.CREATE_NO_WINDOW)
                 inf_pattern = os.path.join(extract_dir, "*.inf")
@@ -949,9 +1341,9 @@ class SUnlockerApp(ctk.CTk):
                     text=True,
                     creationflags=subprocess.CREATE_NO_WINDOW,
                 )
-                self.log(proc.stdout + proc.stderr + "\n> MTK VCOM Driver Installation Finished!\n")
+                self.log(proc.stdout + proc.stderr + "\n> MTK VCOM Finished!\n")
             except Exception as e:
-                self.log(f"  [!] Installation Error (Run SUnlocker as Administrator): {e}\n")
+                self.log(f"  [!] Error: {e}\n")
             finally:
                 self.progress.stop()
                 self.progress.set(0)
@@ -963,23 +1355,22 @@ class SUnlockerApp(ctk.CTk):
         os.startfile(DRIVERS_DIR)
 
     def check_engine_status(self):
-        self.log("\n=== CHECKING SUNLOCKER ENGINE & DRIVERS ===\n")
+        self.log("\n=== ENGINE STATUS CHECK ===\n")
         checks = {
-            "ADB Engine (adb.exe)": os.path.exists(ADB_PATH),
-            "Fastboot Engine (fastboot.exe)": os.path.exists(FASTBOOT_PATH),
-            "MediaTek Engine (mtkclient/mtk.py)": os.path.exists(MTK_PATH),
-            "Qualcomm EDL Engine (edl/edl.py)": os.path.exists(EDL_PATH),
+            "ADB Engine": os.path.exists(ADB_PATH),
+            "Fastboot Engine": os.path.exists(FASTBOOT_PATH),
+            "MediaTek Engine": os.path.exists(MTK_PATH),
+            "Qualcomm EDL Engine": os.path.exists(EDL_PATH),
         }
         for name, exists in checks.items():
-            status = "[OK - READY]" if exists else "[MISSING - Check tools folder]"
+            status = "[READY]" if exists else "[MISSING]"
             self.log(f"  {name}: {status}\n")
 
         try:
             import usb.core
-            self.log("  Python PyUSB Library: [OK - INSTALLED]\n")
+            self.log("  PyUSB Library: [INSTALLED]\n")
         except ImportError:
-            self.log("  Python PyUSB Library: [MISSING - Run: pip install pyusb]\n")
-        self.log("===========================================\n")
+            self.log("  PyUSB Library: [MISSING]\n")
 
     def open_admin_panel(self):
         admin_win = ctk.CTkToplevel(self)
@@ -989,31 +1380,19 @@ class SUnlockerApp(ctk.CTk):
         admin_win.attributes("-topmost", True)
 
         admin_tabs = ctk.CTkTabview(
-            admin_win, width=850, height=480, fg_color=CARD_DARK, segmented_button_selected_color=CYAN_PRIMARY
+            admin_win, width=850, height=480, fg_color=CARD_DARK, segmented_button_selected_color=ACCENT_BLUE
         )
         admin_tabs.pack(padx=12, pady=8, fill="both", expand=True)
         admin_tabs.add("Pending Requests")
         admin_tabs.add("Active Users & Expiry")
 
         req_tab = admin_tabs.tab("Pending Requests")
-        ctk.CTkLabel(
-            req_tab,
-            text="Select Duration (Permanent or Days) before clicking Accept:",
-            font=ctk.CTkFont(size=12, weight="bold"),
-            text_color=CYAN_GLOW,
-        ).pack(pady=(2, 4))
-        req_scroll = ctk.CTkScrollableFrame(req_tab, width=810, height=380, fg_color=BG_DARK)
-        req_scroll.pack(padx=10, pady=5, fill="both", expand=True)
+        req_scroll = ctk.CTkScrollableFrame(req_tab, width=810, height=400, fg_color=BG_DARK)
+        req_scroll.pack(padx=10, pady=8, fill="both", expand=True)
 
         users_tab = admin_tabs.tab("Active Users & Expiry")
-        ctk.CTkLabel(
-            users_tab,
-            text="Admin Only: Edit Expiry Date (YYYY-MM-DD or Permanent) and click Save Exp",
-            font=ctk.CTkFont(size=12, weight="bold"),
-            text_color=CYAN_GLOW,
-        ).pack(pady=(2, 4))
-        users_scroll = ctk.CTkScrollableFrame(users_tab, width=810, height=380, fg_color=BG_DARK)
-        users_scroll.pack(padx=10, pady=5, fill="both", expand=True)
+        users_scroll = ctk.CTkScrollableFrame(users_tab, width=810, height=400, fg_color=BG_DARK)
+        users_scroll.pack(padx=10, pady=8, fill="both", expand=True)
 
         def load_all_admin_data():
             for w in req_scroll.winfo_children():
@@ -1021,58 +1400,52 @@ class SUnlockerApp(ctk.CTk):
             try:
                 reqs = requests.get(f"{FIREBASE_URL}/requests.json", timeout=8).json()
                 if not reqs:
-                    ctk.CTkLabel(req_scroll, text="No pending user requests right now.", text_color="gray").pack(pady=20)
+                    ctk.CTkLabel(req_scroll, text="No pending requests.", text_color="gray").pack(pady=20)
                 else:
                     for uname, info in reqs.items():
                         card = ctk.CTkFrame(req_scroll, fg_color=CARD_DARK, border_width=1, border_color="#1E293B")
-                        card.pack(fill="x", pady=6, padx=5)
-
+                        card.pack(fill="x", pady=5, padx=5)
                         txt = f"User: {uname}  |  HWID: {info.get('hwid')}  |  Date: {info.get('date')}"
                         ctk.CTkLabel(card, text=txt, font=ctk.CTkFont(size=12, weight="bold")).pack(
-                            side="left", padx=10, pady=12
+                            side="left", padx=10, pady=10
                         )
-
                         plan_menu = ctk.CTkOptionMenu(
                             card,
                             values=["Permanent", "30 Days", "90 Days", "1 Year"],
                             width=120,
-                            height=30,
-                            fg_color=CYAN_PRIMARY,
+                            height=28,
+                            fg_color=ACCENT_BLUE,
                         )
                         plan_menu.pack(side="left", padx=8)
-
                         ctk.CTkButton(
                             card,
                             text="Reject",
-                            width=75,
-                            height=30,
-                            fg_color="#D90429",
-                            hover_color="#EF233C",
+                            width=70,
+                            height=28,
+                            fg_color=ACCENT_RED,
                             command=lambda u=uname: reject_user(u),
-                        ).pack(side="right", padx=(5, 10), pady=8)
+                        ).pack(side="right", padx=(4, 10))
                         ctk.CTkButton(
                             card,
                             text="Accept",
-                            width=85,
-                            height=30,
-                            fg_color="#27AE60",
-                            hover_color="#1E8449",
+                            width=80,
+                            height=28,
+                            fg_color=ACCENT_GREEN,
                             command=lambda u=uname, i=info, pm=plan_menu: accept_user(u, i, pm.get()),
-                        ).pack(side="right", padx=5, pady=8)
+                        ).pack(side="right", padx=4)
             except Exception as e:
-                ctk.CTkLabel(req_scroll, text=f"Error loading requests: {e}", text_color="red").pack(pady=20)
+                ctk.CTkLabel(req_scroll, text=f"Error: {e}", text_color="red").pack(pady=20)
 
             for w in users_scroll.winfo_children():
                 w.destroy()
             try:
                 users = requests.get(f"{FIREBASE_URL}/users.json", timeout=8).json()
                 if not users:
-                    ctk.CTkLabel(users_scroll, text="No active users found.", text_color="gray").pack(pady=20)
+                    ctk.CTkLabel(users_scroll, text="No active users.", text_color="gray").pack(pady=20)
                 else:
                     for uname, uinfo in users.items():
                         ucard = ctk.CTkFrame(users_scroll, fg_color=CARD_DARK, border_width=1, border_color="#1E293B")
                         ucard.pack(fill="x", pady=5, padx=5)
-
                         is_active = uinfo.get("active", True)
                         st_txt = "ACTIVE" if is_active else "BLOCKED"
                         st_col = "#2ECC71" if is_active else "#FF5252"
@@ -1087,23 +1460,19 @@ class SUnlockerApp(ctk.CTk):
                         ctk.CTkLabel(
                             ucard, text=st_txt, font=ctk.CTkFont(size=11, weight="bold"), text_color=st_col, width=65
                         ).pack(side="left", padx=4)
-
-                        exp_entry = ctk.CTkEntry(ucard, width=115, height=28, border_color=CYAN_PRIMARY)
+                        exp_entry = ctk.CTkEntry(ucard, width=115, height=28, border_color=ACCENT_BLUE)
                         exp_entry.insert(0, uinfo.get("expiry", "Permanent"))
                         exp_entry.pack(side="left", padx=6)
-
                         ctk.CTkButton(
                             ucard,
                             text="Save Exp",
                             width=75,
                             height=28,
-                            fg_color=CYAN_PRIMARY,
-                            hover_color=CYAN_HOVER,
+                            fg_color=ACCENT_BLUE,
                             command=lambda u=uname, e=exp_entry: update_expiry(u, e.get().strip().replace("/", "-")),
                         ).pack(side="left", padx=4)
-
                         blk_txt = "Block" if is_active else "Unblock"
-                        blk_col = "#D35400" if is_active else "#27AE60"
+                        blk_col = ACCENT_ORANGE if is_active else ACCENT_GREEN
                         ctk.CTkButton(
                             ucard,
                             text=blk_txt,
@@ -1117,11 +1486,11 @@ class SUnlockerApp(ctk.CTk):
                             text="Delete",
                             width=65,
                             height=28,
-                            fg_color="#D90429",
+                            fg_color=ACCENT_RED,
                             command=lambda u=uname: delete_user(u),
                         ).pack(side="right", padx=(4, 10))
             except Exception as e:
-                ctk.CTkLabel(users_scroll, text=f"Error loading users: {e}", text_color="red").pack(pady=20)
+                ctk.CTkLabel(users_scroll, text=f"Error: {e}", text_color="red").pack(pady=20)
 
         def accept_user(uname, info, plan):
             exp_val = "Permanent"
@@ -1131,7 +1500,6 @@ class SUnlockerApp(ctk.CTk):
                 exp_val = (datetime.now() + timedelta(days=90)).strftime("%Y-%m-%d")
             elif plan == "1 Year":
                 exp_val = (datetime.now() + timedelta(days=365)).strftime("%Y-%m-%d")
-
             perm_data = {
                 "password": info.get("password"),
                 "hwid": info.get("hwid"),
@@ -1146,36 +1514,26 @@ class SUnlockerApp(ctk.CTk):
 
         def reject_user(uname):
             requests.delete(f"{FIREBASE_URL}/requests/{uname}.json", timeout=8)
-            self.log(f"[ADMIN] Rejected request from {uname}\n")
             load_all_admin_data()
 
         def update_expiry(uname, new_exp):
             if not new_exp:
                 new_exp = "Permanent"
             requests.patch(f"{FIREBASE_URL}/users/{uname}.json", json={"expiry": new_exp}, timeout=8)
-            self.log(f"[ADMIN] Updated {uname} License -> {new_exp}\n")
-            messagebox.showinfo("Updated", f"License updated for {uname}: {new_exp}", parent=admin_win)
+            self.log(f"[ADMIN] Updated {uname} -> {new_exp}\n")
             load_all_admin_data()
 
         def toggle_block(uname, new_status):
             requests.patch(f"{FIREBASE_URL}/users/{uname}.json", json={"active": new_status}, timeout=8)
-            state_str = "Unblocked" if new_status else "Blocked"
-            self.log(f"[ADMIN] User {uname} {state_str}\n")
             load_all_admin_data()
 
         def delete_user(uname):
-            if messagebox.askyesno("Confirm Delete", f"Remove user '{uname}' permanently?", parent=admin_win):
+            if messagebox.askyesno("Confirm Delete", f"Remove user '{uname}'?", parent=admin_win):
                 requests.delete(f"{FIREBASE_URL}/users/{uname}.json", timeout=8)
-                self.log(f"[ADMIN] Deleted user {uname}\n")
                 load_all_admin_data()
 
         ctk.CTkButton(
-            admin_win,
-            text="Refresh All Lists",
-            width=160,
-            fg_color=CYAN_PRIMARY,
-            hover_color=CYAN_HOVER,
-            command=load_all_admin_data,
+            admin_win, text="Refresh Lists", width=150, fg_color=ACCENT_BLUE, command=load_all_admin_data
         ).pack(pady=(0, 8))
         threading.Thread(target=load_all_admin_data, daemon=True).start()
 
@@ -1187,23 +1545,16 @@ class SUnlockerApp(ctk.CTk):
     def save_log(self):
         log_content = self.log_box.get("1.0", "end").strip()
         if not log_content:
-            messagebox.showinfo("Empty", "No logs to export.")
             return
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         file_path = filedialog.asksaveasfilename(
             defaultextension=".txt",
-            initialfile=f"SUnlocker_Report_{timestamp}.txt",
+            initialfile=f"SUnlocker_Log_{timestamp}.txt",
             filetypes=[("Text File", "*.txt")],
         )
         if file_path:
             with open(file_path, "w", encoding="utf-8") as f:
-                f.write(
-                    f"=== SUNLOCKER MOBILE UTILITY REPORT ===\n"
-                    f"Developer by Sajith\nTechnician: {self.logged_user}\nDate: {datetime.now()}\n"
-                    f"=======================================\n\n"
-                )
-                f.write(log_content)
-            messagebox.showinfo("Exported", "SUnlocker Log Report exported successfully!")
+                f.write(f"=== SUNLOCKER REPORT (Developer by Sajith) ===\n{log_content}")
 
     def open_devmgmt(self):
         subprocess.Popen("devmgmt.msc", shell=True)
@@ -1221,25 +1572,31 @@ class SUnlockerApp(ctk.CTk):
             self.current_process.terminate()
             self.progress.stop()
             self.progress.set(0)
-            self.log("\n[!] Process Stopped by User.\n")
-        else:
-            self.log("\n[i] Stop signal sent.\n")
+            self.log("\n[!] Operation Stopped.\n")
+
+    def list_com_ports(self):
+        self.log("\n> Active COM Ports:\n")
+        ports = serial.tools.list_ports.comports()
+        if not ports:
+            self.log("  No COM ports found.\n")
+        for p in ports:
+            self.log(f"  {p.device} - {p.description}\n")
 
     def device_scanner_loop(self):
         while True:
-            found_status = "Waiting for USB Device / COM Port..."
-            status_color = "#94A3B8"
+            found_status = "  Waiting for USB Device / COM Port...  "
+            status_color = "#FBBF24"
 
             ports = serial.tools.list_ports.comports()
             for port in ports:
                 desc = port.description
                 keywords = ["MEDIATEK", "PRELOADER", "VCOM", "QUALCOMM", "9008", "SAMSUNG", "MODEM", "USB SERIAL", "HUAWEI"]
                 if any(k in desc.upper() for k in keywords):
-                    found_status = f"COM Port Connected: {desc}"
+                    found_status = f"  COM Connected: {desc}  "
                     status_color = "#2ECC71"
                     break
 
-            if status_color == "#94A3B8" and os.path.exists(ADB_PATH):
+            if status_color == "#FBBF24" and os.path.exists(ADB_PATH):
                 try:
                     res = subprocess.check_output(
                         [ADB_PATH, "devices"], creationflags=subprocess.CREATE_NO_WINDOW, text=True
@@ -1247,418 +1604,32 @@ class SUnlockerApp(ctk.CTk):
                     lines = [line.strip() for line in res.splitlines() if "\tdevice" in line]
                     if lines:
                         dev_id = lines.split("\t")
-                        found_status = f"ADB Mode Connected: {dev_id}"
+                        found_status = f"  ADB Connected: {dev_id}  "
                         status_color = "#2ECC71"
                 except Exception:
                     pass
 
-            if status_color == "#94A3B8" and os.path.exists(FASTBOOT_PATH):
+            if status_color == "#FBBF24" and os.path.exists(FASTBOOT_PATH):
                 try:
                     res = subprocess.check_output(
                         [FASTBOOT_PATH, "devices"], creationflags=subprocess.CREATE_NO_WINDOW, text=True
                     )
                     if res.strip():
                         fb_id = res.strip().split()
-                        found_status = f"Fastboot Mode Connected: {fb_id}"
-                        status_color = CYAN_GLOW
+                        found_status = f"  Fastboot Connected: {fb_id}  "
+                        status_color = ACCENT_CYAN
                 except Exception:
                     pass
 
             self.status_label.configure(text=found_status, text_color=status_color)
             time.sleep(2)
 
-    def select_tab(self, brand):
-        for widget in self.action_frame.winfo_children():
-            widget.destroy()
-
-        titles = {
-            "OVH": "Oppo / Vivo / Realme / Huawei Operations",
-            "Flasher": "Fastboot & EDL Firmware Flasher",
-            "Recovery": "SD Card, USB & Android Data Recovery",
-            "TestPoint": "Built-in Test Point & Boot Key Guide",
-            "Drivers": "Cloud Drivers & Engine Manager",
-        }
-        header_txt = titles.get(brand, f"{brand} Operations")
-        ctk.CTkLabel(
-            self.action_frame,
-            text=header_txt,
-            font=ctk.CTkFont(size=15, weight="bold"),
-            text_color=CYAN_GLOW,
-        ).grid(row=0, column=0, columnspan=3, pady=(8, 8), padx=12, sticky="w")
-
-        if brand == "ADB":
-            ctk.CTkButton(
-                self.action_frame,
-                text="Check Devices",
-                fg_color="#1E293B",
-                hover_color=CYAN_PRIMARY,
-                command=lambda: self.run_cmd([ADB_PATH, "devices"]),
-            ).grid(row=1, column=0, padx=8, pady=7)
-            ctk.CTkButton(
-                self.action_frame,
-                text="Install APK File",
-                fg_color="#0077B6",
-                hover_color=CYAN_HOVER,
-                command=self.install_apk,
-            ).grid(row=1, column=1, padx=8, pady=7)
-            ctk.CTkButton(
-                self.action_frame,
-                text="Reboot Normal",
-                fg_color="#1E293B",
-                hover_color=CYAN_PRIMARY,
-                command=lambda: self.run_cmd([ADB_PATH, "reboot"]),
-            ).grid(row=1, column=2, padx=8, pady=7)
-            ctk.CTkButton(
-                self.action_frame,
-                text="Reboot Recovery",
-                fg_color="#1E293B",
-                hover_color=CYAN_PRIMARY,
-                command=lambda: self.run_cmd([ADB_PATH, "reboot", "recovery"]),
-            ).grid(row=2, column=0, padx=8, pady=7)
-            ctk.CTkButton(
-                self.action_frame,
-                text="Reboot Bootloader",
-                fg_color="#1E293B",
-                hover_color=CYAN_PRIMARY,
-                command=lambda: self.run_cmd([ADB_PATH, "reboot", "bootloader"]),
-            ).grid(row=2, column=1, padx=8, pady=7)
-
-        elif brand == "Samsung":
-            ctk.CTkButton(
-                self.action_frame,
-                text="Read CSC Code",
-                fg_color="#1E293B",
-                hover_color=CYAN_PRIMARY,
-                command=lambda: self.run_cmd([ADB_PATH, "shell", "getprop", "ro.csc.sales_code"]),
-            ).grid(row=1, column=0, padx=8, pady=7)
-            ctk.CTkButton(
-                self.action_frame,
-                text="Reboot Download Mode",
-                fg_color="#0077B6",
-                hover_color=CYAN_HOVER,
-                command=lambda: self.run_cmd([ADB_PATH, "reboot", "download"]),
-            ).grid(row=1, column=1, padx=8, pady=7)
-            ctk.CTkButton(
-                self.action_frame,
-                text="ADB FRP Bypass",
-                fg_color="#D35400",
-                command=lambda: self.run_cmd(
-                    [ADB_PATH, "shell", "settings", "put", "secure", "user_setup_complete", "1"]
-                ),
-            ).grid(row=1, column=2, padx=8, pady=7)
-            ctk.CTkButton(
-                self.action_frame,
-                text="Open Settings (ADB)",
-                fg_color="#0096C7",
-                command=lambda: self.run_cmd([ADB_PATH, "shell", "am", "start", "-a", "android.settings.SETTINGS"]),
-            ).grid(row=2, column=0, padx=8, pady=7)
-            ctk.CTkButton(
-                self.action_frame,
-                text="Factory Reset (ADB)",
-                fg_color="#D90429",
-                command=lambda: self.run_cmd(
-                    [ADB_PATH, "shell", "am", "broadcast", "-a", "android.intent.action.MASTER_CLEAR"]
-                ),
-            ).grid(row=2, column=1, padx=8, pady=7)
-
-        elif brand == "Xiaomi":
-            ctk.CTkButton(
-                self.action_frame,
-                text="Fastboot Read Info",
-                fg_color="#0077B6",
-                command=lambda: self.run_cmd([FASTBOOT_PATH, "getvar", "all"]),
-            ).grid(row=1, column=0, padx=8, pady=7)
-            ctk.CTkButton(
-                self.action_frame,
-                text="Bootloader Status",
-                fg_color="#0077B6",
-                command=lambda: self.run_cmd([FASTBOOT_PATH, "oem", "device-info"]),
-            ).grid(row=1, column=1, padx=8, pady=7)
-            ctk.CTkButton(
-                self.action_frame,
-                text="Check Anti-Rollback",
-                fg_color="#D35400",
-                command=lambda: self.run_cmd([FASTBOOT_PATH, "getvar", "anti"]),
-            ).grid(row=1, column=2, padx=8, pady=7)
-            ctk.CTkButton(
-                self.action_frame,
-                text="Reboot to EDL (9008)",
-                fg_color="#D90429",
-                command=lambda: self.run_cmd([FASTBOOT_PATH, "oem", "edl"]),
-            ).grid(row=2, column=0, padx=8, pady=7)
-            ctk.CTkButton(
-                self.action_frame,
-                text="Disable Mi Cloud",
-                fg_color="#6A040F",
-                command=lambda: self.run_cmd(
-                    [ADB_PATH, "shell", "pm", "disable-user", "--user", "0", "com.xiaomi.finddevice"]
-                ),
-            ).grid(row=2, column=1, padx=8, pady=7)
-            ctk.CTkButton(
-                self.action_frame,
-                text="Exit Fastboot",
-                fg_color="#0077B6",
-                command=lambda: self.run_cmd([FASTBOOT_PATH, "reboot"]),
-            ).grid(row=2, column=2, padx=8, pady=7)
-
-        elif brand == "OVH":
-            ctk.CTkButton(
-                self.action_frame,
-                text="Oppo/Realme MTK FRP",
-                fg_color="#D90429",
-                command=lambda: self.run_cmd(["python", MTK_PATH, "e", "frp"]),
-            ).grid(row=1, column=0, padx=8, pady=7)
-            ctk.CTkButton(
-                self.action_frame,
-                text="Oppo/Realme Safe Format",
-                fg_color="#D35400",
-                command=lambda: self.run_cmd(["python", MTK_PATH, "e", "misc,userdata"]),
-            ).grid(row=1, column=1, padx=8, pady=7)
-            ctk.CTkButton(
-                self.action_frame,
-                text="Vivo MTK Erase FRP",
-                fg_color="#D90429",
-                command=lambda: self.run_cmd(["python", MTK_PATH, "e", "frp"]),
-            ).grid(row=1, column=2, padx=8, pady=7)
-            ctk.CTkButton(
-                self.action_frame,
-                text="Vivo EDL Format Data",
-                fg_color="#D35400",
-                command=lambda: self.run_cmd(["python", EDL_PATH, "e", "userdata"]),
-            ).grid(row=2, column=0, padx=8, pady=7)
-            ctk.CTkButton(
-                self.action_frame,
-                text="Huawei Fastboot Info",
-                fg_color="#0077B6",
-                command=lambda: self.run_cmd([FASTBOOT_PATH, "oem", "get-build-number"]),
-            ).grid(row=2, column=1, padx=8, pady=7)
-            ctk.CTkButton(
-                self.action_frame,
-                text="Huawei Reboot System",
-                fg_color="#1E293B",
-                command=lambda: self.run_cmd([FASTBOOT_PATH, "reboot"]),
-            ).grid(row=2, column=2, padx=8, pady=7)
-
-        elif brand == "MTK":
-            ctk.CTkButton(
-                self.action_frame,
-                text="MTK Read Info",
-                fg_color="#D35400",
-                command=lambda: self.run_cmd(["python", MTK_PATH, "printgpt"]),
-            ).grid(row=1, column=0, padx=8, pady=7)
-            ctk.CTkButton(
-                self.action_frame,
-                text="MTK Erase FRP",
-                fg_color="#D90429",
-                command=lambda: self.run_cmd(["python", MTK_PATH, "e", "frp"]),
-            ).grid(row=1, column=1, padx=8, pady=7)
-            ctk.CTkButton(
-                self.action_frame,
-                text="MTK Format Userdata",
-                fg_color="#D90429",
-                command=lambda: self.run_cmd(["python", MTK_PATH, "e", "userdata"]),
-            ).grid(row=1, column=2, padx=8, pady=7)
-            ctk.CTkButton(
-                self.action_frame,
-                text="Unlock Bootloader",
-                fg_color="#0077B6",
-                command=lambda: self.run_cmd(["python", MTK_PATH, "da", "seccfg", "unlock"]),
-            ).grid(row=2, column=0, padx=8, pady=7)
-            ctk.CTkButton(
-                self.action_frame,
-                text="Relock Bootloader",
-                fg_color="#1E293B",
-                command=lambda: self.run_cmd(["python", MTK_PATH, "da", "seccfg", "lock"]),
-            ).grid(row=2, column=1, padx=8, pady=7)
-
-        elif brand == "Qualcomm":
-            ctk.CTkButton(
-                self.action_frame,
-                text="EDL Read Info",
-                fg_color="#0077B6",
-                command=lambda: self.run_cmd(["python", EDL_PATH, "printgpt"]),
-            ).grid(row=1, column=0, padx=8, pady=7)
-            ctk.CTkButton(
-                self.action_frame,
-                text="EDL Erase FRP",
-                fg_color="#D90429",
-                command=lambda: self.run_cmd(["python", EDL_PATH, "e", "frp"]),
-            ).grid(row=1, column=1, padx=8, pady=7)
-            ctk.CTkButton(
-                self.action_frame,
-                text="EDL Format Userdata",
-                fg_color="#D90429",
-                command=lambda: self.run_cmd(["python", EDL_PATH, "e", "userdata"]),
-            ).grid(row=1, column=2, padx=8, pady=7)
-            ctk.CTkButton(
-                self.action_frame,
-                text="EDL Reset / Reboot",
-                fg_color="#0077B6",
-                command=lambda: self.run_cmd(["python", EDL_PATH, "reset"]),
-            ).grid(row=2, column=0, padx=8, pady=7)
-
-        elif brand == "Flasher":
-            ctk.CTkButton(
-                self.action_frame,
-                text="Flash Fastboot ROM (.bat)",
-                fg_color="#27AE60",
-                hover_color="#1E8449",
-                command=self.flash_fastboot_bat,
-            ).grid(row=1, column=0, padx=8, pady=7)
-            ctk.CTkButton(
-                self.action_frame,
-                text="Flash Single Partition (.img)",
-                fg_color="#0077B6",
-                hover_color=CYAN_HOVER,
-                command=self.flash_single_partition,
-            ).grid(row=1, column=1, padx=8, pady=7)
-            ctk.CTkButton(
-                self.action_frame,
-                text="Flash Qualcomm EDL (.xml)",
-                fg_color="#D35400",
-                hover_color="#E67E22",
-                command=self.flash_edl_xml,
-            ).grid(row=1, column=2, padx=8, pady=7)
-            ctk.CTkButton(
-                self.action_frame,
-                text="Erase Cache (Fastboot)",
-                fg_color="#1E293B",
-                command=lambda: self.run_cmd([FASTBOOT_PATH, "erase", "cache"]),
-            ).grid(row=2, column=0, padx=8, pady=7)
-            ctk.CTkButton(
-                self.action_frame,
-                text="Format Data (Fastboot)",
-                fg_color="#D90429",
-                command=lambda: self.run_cmd([FASTBOOT_PATH, "-w"]),
-            ).grid(row=2, column=1, padx=8, pady=7)
-
-        elif brand == "Recovery":
-            drives = self.get_removable_drives()
-            drive_menu = ctk.CTkOptionMenu(
-                self.action_frame, values=drives, width=140, height=30, fg_color=CYAN_PRIMARY
-            )
-            drive_menu.grid(row=1, column=0, padx=8, pady=6, sticky="w")
-
-            ctk.CTkButton(
-                self.action_frame,
-                text="Deep Scan SD/USB (JPG/PNG/PDF)",
-                fg_color="#27AE60",
-                hover_color="#1E8449",
-                command=lambda: self.start_raw_drive_recovery(drive_menu.get()),
-            ).grid(row=1, column=1, padx=8, pady=6)
-
-            ctk.CTkButton(
-                self.action_frame,
-                text="Open Recovered Folder",
-                fg_color="#0077B6",
-                command=self.open_recovery_folder,
-            ).grid(row=1, column=2, padx=8, pady=6)
-
-            ctk.CTkButton(
-                self.action_frame,
-                text="ADB Pull Camera Photos",
-                fg_color="#1E293B",
-                hover_color=CYAN_PRIMARY,
-                command=lambda: self.adb_pull_media("DCIM_Photos"),
-            ).grid(row=2, column=0, padx=8, pady=6)
-
-            ctk.CTkButton(
-                self.action_frame,
-                text="ADB Pull WhatsApp (Android 11+)",
-                fg_color="#1E293B",
-                hover_color=CYAN_PRIMARY,
-                command=lambda: self.adb_pull_media("WhatsApp_New"),
-            ).grid(row=2, column=1, padx=8, pady=6)
-
-            ctk.CTkButton(
-                self.action_frame,
-                text="MTK Dump Userdata (.img)",
-                fg_color="#D35400",
-                command=lambda: self.dump_userdata_partition("MTK"),
-            ).grid(row=2, column=2, padx=8, pady=6)
-
-        elif brand == "TestPoint":
-            model_list = list(TESTPOINT_DB.keys())
-            tp_menu = ctk.CTkOptionMenu(
-                self.action_frame, values=model_list, width=360, height=32, fg_color=CYAN_PRIMARY
-            )
-            tp_menu.grid(row=1, column=0, columnspan=2, padx=8, pady=7, sticky="w")
-            ctk.CTkButton(
-                self.action_frame,
-                text="Show Guide",
-                width=120,
-                fg_color="#27AE60",
-                hover_color="#1E8449",
-                command=lambda: self.show_testpoint_info(tp_menu.get()),
-            ).grid(row=1, column=2, padx=8, pady=7)
-            ctk.CTkButton(
-                self.action_frame,
-                text="Open Pinouts Image Folder",
-                fg_color="#0077B6",
-                command=self.open_pinouts_folder,
-            ).grid(row=2, column=0, padx=8, pady=7)
-            self.show_testpoint_info(model_list)
-
-        elif brand == "Drivers":
-            ctk.CTkButton(
-                self.action_frame,
-                text="Check Engine Status",
-                fg_color="#27AE60",
-                hover_color="#1E8449",
-                command=self.check_engine_status,
-            ).grid(row=1, column=0, padx=8, pady=6)
-            ctk.CTkButton(
-                self.action_frame,
-                text="Open Drivers Folder",
-                fg_color="#0077B6",
-                command=self.open_drivers_folder,
-            ).grid(row=1, column=1, padx=8, pady=6)
-            ctk.CTkButton(
-                self.action_frame,
-                text="List Active COM Ports",
-                fg_color="#1E293B",
-                command=self.list_com_ports,
-            ).grid(row=1, column=2, padx=8, pady=6)
-            ctk.CTkButton(
-                self.action_frame,
-                text="Install Qualcomm 9008",
-                fg_color="#D35400",
-                hover_color="#E67E22",
-                command=lambda: self.download_and_install_driver(
-                    QUALCOMM_URL, "qualcomm_9008_driver_x64.exe", "Qualcomm 9008 Driver"
-                ),
-            ).grid(row=2, column=0, padx=8, pady=6)
-            ctk.CTkButton(
-                self.action_frame,
-                text="Install MTK VCOM",
-                fg_color="#D35400",
-                hover_color="#E67E22",
-                command=self.install_mtk_cab_driver,
-            ).grid(row=2, column=1, padx=8, pady=6)
-            ctk.CTkButton(
-                self.action_frame,
-                text="Install UsbDk (x64)",
-                fg_color="#D35400",
-                hover_color="#E67E22",
-                command=lambda: self.download_and_install_driver(
-                    USBDK_URL, "UsbDk_1.0.22_x64.msi", "UsbDk x64 Driver"
-                ),
-            ).grid(row=2, column=2, padx=8, pady=6)
-
-    def list_com_ports(self):
-        self.log("\n> Scanning All Connected COM Ports:\n")
-        ports = serial.tools.list_ports.comports()
-        if not ports:
-            self.log("  No COM ports found.\n")
-        for p in ports:
-            self.log(f"  {p.device} - {p.description}\n")
-
     def run_cmd(self, cmd_list):
         threading.Thread(target=self._execute, args=(cmd_list,), daemon=True).start()
 
     def _execute(self, cmd_list):
         self.progress.start()
-        self.log(f"\n> Running: {' '.join(cmd_list)}\n")
+        self.log(f"\n> Executing: {' '.join(cmd_list)}\n")
         try:
             self.current_process = subprocess.Popen(
                 cmd_list,
@@ -1670,7 +1641,7 @@ class SUnlockerApp(ctk.CTk):
             for line in self.current_process.stdout:
                 self.log(line)
             self.current_process.wait()
-            self.log("> Operation Finished.\n")
+            self.log("> Done.\n")
         except Exception as e:
             self.log(f"Error: {str(e)}\n")
         finally:
